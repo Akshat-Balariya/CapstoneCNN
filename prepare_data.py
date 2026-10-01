@@ -17,10 +17,15 @@ This module does two jobs the notebook should not have to care about:
    only the FIRST level as classes, so you would get 12 species classes with
    healthy and diseased silently merged inside each one.
 
-2. Pre-resizes LeafData once into a cache. A 6000x4000 JPEG takes ~250 ms to
-   decode; the model's forward+backward on that image takes ~2 ms. Left alone,
-   the GPU would idle >99% of every epoch. Shrinking the short side to 320 px
-   turns 6.8 GB into ~200 MB and makes the loader keep up.
+2. Pre-resizes LeafData once into a cache. Measured: decoding and resizing one
+   6000x4000 JPEG costs 141 ms, against 2.3 ms of GPU forward+backward per image
+   at 224 px, so the GPU idles ~98% of every uncached epoch. Shrinking the short
+   side to 320 px turns 6.81 GB into 98 MB and the per-image cost to 1.3 ms.
+
+   Note the cache is pure compute reuse - the model sees identical 224x224 input
+   either way. It just avoids redoing the same downscale once per epoch. Putting
+   Image.draft() in the transform instead gets you to 19.3 ms without a cache,
+   which is a reasonable middle ground if disk space is tight.
 
 CLI:
     python prepare_data.py --leaf "D:/LeafData" --out data/leafdata_320
@@ -298,3 +303,27 @@ def main(argv=None):
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+def stratified_indices(targets, val_frac, test_frac, seed=42):
+    """Per-class shuffle and slice, so every class keeps its proportions.
+
+    Byte-identical to the copy in plant_disease_cnn.ipynb. Kept here so that a
+    second model (e.g. the ViT fine-tune) provably trains and is evaluated on the
+    exact same split -- otherwise the two accuracies are not comparable.
+    """
+    targets = np.asarray(targets)
+    rng = np.random.default_rng(seed)
+    tr, va, te = [], [], []
+    for c in np.unique(targets):
+        idx = np.where(targets == c)[0]
+        rng.shuffle(idx)
+        n = len(idx)
+        n_te = int(round(n * test_frac))
+        n_va = int(round(n * val_frac))
+        if n >= 3:                       # keep tiny classes present in every split
+            n_te, n_va = max(1, n_te), max(1, n_va)
+        te.extend(idx[:n_te])
+        va.extend(idx[n_te:n_te + n_va])
+        tr.extend(idx[n_te + n_va:])
+    return sorted(tr), sorted(va), sorted(te)

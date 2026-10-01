@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Datasets and generated caches (prepare_data.py rebuilds these from the raw source)
+data/
+!data/.gitkeep
+
+# Trained checkpoints - too large for git, reproducible from the notebook
+models/
+!models/.gitkeep
+*.pt
+*.pth
+*.onnx
+
+# Notebook noise
+.ipynb_checkpoints/
+
+# OS
+Thumbs.db
+.DS_Store
