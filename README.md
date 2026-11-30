@@ -35,9 +35,16 @@ Pointing it at LeafData yields 12 species classes with healthy and diseased merg
 inside each one — the disease label, the entire point of the project, quietly
 discarded. Nothing raises; you just train the wrong model and never find out.
 
-**The slow problem.** LeafData's originals are 24 MP. One decodes in ~250 ms
-against ~2 ms of GPU work, so an uncached epoch leaves the GPU more than 99% idle.
-A one-time resize to 320 px short side turns 6.81 GB into 98 MB.
+**The slow problem.** LeafData's originals are 24 MP. Measured on this machine,
+decoding and resizing one costs **141 ms**, against **2.3 ms** of GPU
+forward+backward per image at 224 px — so an uncached epoch leaves the GPU about
+98% idle and takes ~7.4 minutes of pure decoding. A one-time resize to 320 px
+short side turns 6.81 GB into 98 MB and the per-image cost to **1.3 ms**, a 108×
+reduction.
+
+Feeding the 24 MP images to the network directly is not an option either: at
+batch size 1 that needs 15.12 GB, which on an 8 GB card spills to system RAM over
+PCIe and runs at 47.7 **seconds** per image — about 42 hours per epoch.
 
 The module also auto-detects layout, so a flat root (PlantVillage) and a nested one
 (LeafData) load through the same call.

@@ -23,6 +23,10 @@ quantum/classical difference is down to the kernel and nothing else.
 
     python qsvm.py                                  # 10 qubits, LDA
     python qsvm.py --qubits 8 --reduce pca --reps 1
+    python qsvm.py --qubits 12 --reduce pca --bandwidths 0.05 --Cs 10   # refit chosen setting, no sweep
+
+Also saves models/<stem>_model.joblib (scalers, PCA/LDA, fitted SVC, reduced
+training set) so new images can be classified later.
 """
 
 from __future__ import annotations
@@ -32,6 +36,7 @@ import json
 import time
 from pathlib import Path
 
+import joblib
 import numpy as np
 from qiskit.circuit.library import zz_feature_map
 from qiskit_machine_learning.kernels import FidelityStatevectorKernel
@@ -47,14 +52,24 @@ CS = (0.1, 1.0, 10.0, 100.0)
 GAMMAS = ("scale", 0.01, 0.1, 1.0)
 
 
-def reduce(Xtr, ytr, others, method, n):
+def fit_reducer(Xtr, ytr, method, n):
+    """standardise -> PCA/LDA -> [0, 1], all fitted on training features only."""
     std = StandardScaler().fit(Xtr)
     red = (LinearDiscriminantAnalysis(n_components=n) if method == "lda"
            else PCA(n_components=n, random_state=42))
     red.fit(std.transform(Xtr), ytr)
     mm = MinMaxScaler((0.0, 1.0), clip=True).fit(red.transform(std.transform(Xtr)))
-    f = lambda X: mm.transform(red.transform(std.transform(X)))
-    return f(Xtr), [f(X) for X in others]
+    return std, red, mm
+
+
+def apply_reducer(reducer, X):
+    std, red, mm = reducer
+    return mm.transform(red.transform(std.transform(X)))
+
+
+def reduce(Xtr, ytr, others, method, n):
+    reducer = fit_reducer(Xtr, ytr, method, n)
+    return apply_reducer(reducer, Xtr), [apply_reducer(reducer, X) for X in others]
 
 
 def metrics(y_pred, y_true, class_names):
@@ -77,13 +92,17 @@ def main():
     ap.add_argument("--reps", type=int, default=2, help="ZZ feature-map repetitions")
     ap.add_argument("--entanglement", default="linear", choices=["linear", "full", "circular"])
     ap.add_argument("--tag", default=None, help="file name suffix, e.g. 'e30'")
+    ap.add_argument("--bandwidths", type=float, nargs="+", default=list(BANDWIDTHS),
+                    help="bandwidths to sweep; pass one value to skip the sweep")
+    ap.add_argument("--Cs", type=float, nargs="+", default=list(CS), help="SVC C values to sweep")
     a = ap.parse_args()
 
     d = np.load(a.features, allow_pickle=True)
     class_names = [str(c) for c in d["class_names"]]
     ytr, yva, yte = d["y_train"], d["y_val"], d["y_test"]
     n = min(a.qubits, len(class_names) - 1) if a.reduce == "lda" else a.qubits
-    Xtr, (Xva, Xte) = reduce(d["X_train"], ytr, [d["X_val"], d["X_test"]], a.reduce, n)
+    reducer = fit_reducer(d["X_train"], ytr, a.reduce, n)
+    Xtr, Xva, Xte = (apply_reducer(reducer, d[k]) for k in ("X_train", "X_val", "X_test"))
     print(f"features  {d['X_train'].shape[1]}-d -> {n} ({a.reduce.upper()})  | "
           f"train {len(ytr):,} val {len(yva):,} test {len(yte):,}")
 
@@ -96,13 +115,13 @@ def main():
     print(f"{'bandwidth':>9s} {'off-diag mean':>14s} {'best C':>7s} {'val acc':>8s} {'secs':>6s}")
     best = {"acc": -1}
     t_all = time.time()
-    for bw in BANDWIDTHS:
+    for bw in a.bandwidths:
         t0 = time.time()
         s = bw * np.pi
         Ktr = kernel.evaluate(Xtr * s)
         Kva = kernel.evaluate(Xva * s, Xtr * s)
         off = (Ktr.sum() - np.trace(Ktr)) / (Ktr.size - len(Ktr))
-        accs = {C: SVC(kernel="precomputed", C=C).fit(Ktr, ytr).score(Kva, yva) for C in CS}
+        accs = {C: SVC(kernel="precomputed", C=C).fit(Ktr, ytr).score(Kva, yva) for C in a.Cs}
         C = max(accs, key=accs.get)
         print(f"{bw:9.2f} {off:14.4f} {C:7g} {accs[C]*100:7.2f}% {time.time()-t0:6.1f}")
         if accs[C] > best["acc"]:
@@ -152,6 +171,15 @@ def main():
         "test": q, "rbf_reference": {"C": rbf_best[0], "gamma": rbf_best[1], "test": r},
     }, indent=2), encoding="utf-8")
     print(f"results -> {out / f'{stem}_results.json'}")
+
+    # Everything needed to classify a new image's 768-d CLS feature. A precomputed-
+    # kernel SVC scores a new point against *every* training point, so the reduced
+    # training set is saved too (3,148 x 12 floats -- small).
+    joblib.dump({"reducer": reducer, "svc": qsvm, "X_train_reduced": Xtr,
+                 "bandwidth": best["bw"], "qubits": n, "reps": a.reps,
+                 "entanglement": a.entanglement, "class_names": class_names,
+                 "features": a.features}, out / f"{stem}_model.joblib")
+    print(f"model   -> {out / f'{stem}_model.joblib'}")
 
 
 if __name__ == "__main__":
