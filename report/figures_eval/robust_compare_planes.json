@@ -1,0 +1,210 @@
+{
+  "class_acc": {
+    "ViT-Mamba robust": {
+      "original": 0.8980797636632201,
+      "flat dark (seen style)": 0.896602658788774,
+      "patterns (unseen)": 0.8596750369276218,
+      "real photos (unseen)": 0.4017725258493353,
+      "backdrop sample only": 0.08862629246676514,
+      "SAM removed (sol 5)": 0.8936484490398818
+    },
+    "ViT-Mamba robust + QSVM": {
+      "original": 0.8862629246676514,
+      "flat dark (seen style)": 0.8818316100443131,
+      "patterns (unseen)": 0.8360413589364845,
+      "real photos (unseen)": 0.3988183161004431,
+      "backdrop sample only": 0.0620384047267356,
+      "SAM removed (sol 5)": 0.8788774002954209
+    },
+    "ViT-Mamba robust 4-bit": {
+      "original": 0.9350073855243722,
+      "flat dark (seen style)": 0.9335302806499262,
+      "patterns (unseen)": 0.912850812407681,
+      "real photos (unseen)": 0.6277695716395865,
+      "backdrop sample only": 0.08714918759231906,
+      "SAM removed (sol 5)": 0.9320531757754801
+    },
+    "ViT-Mamba robust 4-bit + QSVM": {
+      "original": 0.9187592319054653,
+      "flat dark (seen style)": 0.9276218611521418,
+      "patterns (unseen)": 0.8951255539143279,
+      "real photos (unseen)": 0.6144756277695717,
+      "backdrop sample only": 0.056129985228951254,
+      "SAM removed (sol 5)": 0.914327917282127
+    },
+    "ViT + attn robust": {
+      "original": 0.8921713441654358,
+      "flat dark (seen style)": 0.8818316100443131,
+      "patterns (unseen)": 0.8655834564254062,
+      "real photos (unseen)": 0.4017725258493353,
+      "backdrop sample only": 0.08124076809453472,
+      "SAM removed (sol 5)": 0.8818316100443131
+    },
+    "ViT + attn robust + QSVM": {
+      "original": 0.8744460856720827,
+      "flat dark (seen style)": 0.8700147710487445,
+      "patterns (unseen)": 0.8345642540620384,
+      "real photos (unseen)": 0.33677991137370755,
+      "backdrop sample only": 0.0723781388478582,
+      "SAM removed (sol 5)": 0.8685376661742984
+    },
+    "ViT + attn robust 4-bit": {
+      "original": 0.9394387001477105,
+      "flat dark (seen style)": 0.9320531757754801,
+      "patterns (unseen)": 0.896602658788774,
+      "real photos (unseen)": 0.6011816838995568,
+      "backdrop sample only": 0.07533234859675036,
+      "SAM removed (sol 5)": 0.9290989660265879
+    },
+    "ViT + attn robust 4-bit + QSVM": {
+      "original": 0.930576070901034,
+      "flat dark (seen style)": 0.9276218611521418,
+      "patterns (unseen)": 0.8921713441654358,
+      "real photos (unseen)": 0.5952732644017725,
+      "backdrop sample only": 0.06351550960118169,
+      "SAM removed (sol 5)": 0.9246676514032496
+    },
+    "Bit-plane ViT bg-rand": {
+      "original": 0.9187592319054653,
+      "flat dark (seen style)": 0.8700147710487445,
+      "patterns (unseen)": 0.8759231905465288,
+      "real photos (unseen)": 0.465288035450517,
+      "backdrop sample only": 0.06942392909896603,
+      "SAM removed (sol 5)": 0.8744460856720827
+    },
+    "CvT-13 bg-rand": {
+      "original": 0.9630723781388478,
+      "flat dark (seen style)": 0.9542097488921714,
+      "patterns (unseen)": 0.9497784342688331,
+      "real photos (unseen)": 0.930576070901034,
+      "backdrop sample only": 0.060561299852289516,
+      "SAM removed (sol 5)": 0.9556868537666174
+    }
+  },
+  "heatmap_method": "chefer",
+  "gradcam": {
+    "ViT-Mamba robust": {
+      "heat_inside_leaf": 0.6677728107410925,
+      "peak_on_leaf": 0.9601181683899557,
+      "leaf_area": 0.1981552851245742
+    },
+    "ViT-Mamba robust 4-bit": {
+      "heat_inside_leaf": 0.6372687824268549,
+      "peak_on_leaf": 0.9704579025110783,
+      "leaf_area": 0.1981552851245742
+    },
+    "ViT + attn robust": {
+      "heat_inside_leaf": 0.6621894538044886,
+      "peak_on_leaf": 0.9630723781388478,
+      "leaf_area": 0.1981552851245742
+    },
+    "ViT + attn robust 4-bit": {
+      "heat_inside_leaf": 0.6348713577547533,
+      "peak_on_leaf": 0.9630723781388478,
+      "leaf_area": 0.1981552851245742
+    },
+    "CvT-13 bg-rand": {
+      "heat_inside_leaf": 0.6300161705559565,
+      "peak_on_leaf": 0.827178729689808,
+      "leaf_area": 0.1981552851245742
+    }
+  },
+  "mcnemar": [
+    {
+      "a": "ViT-Mamba robust",
+      "b": "ViT-Mamba robust 4-bit",
+      "condition": "original",
+      "a_only_right": 13,
+      "b_only_right": 38,
+      "p": 0.0006210434562277101
+    },
+    {
+      "a": "ViT-Mamba robust",
+      "b": "ViT-Mamba robust 4-bit",
+      "condition": "real photos (unseen)",
+      "a_only_right": 8,
+      "b_only_right": 161,
+      "p": 3.9204408088063e-38
+    },
+    {
+      "a": "ViT-Mamba robust",
+      "b": "ViT-Mamba robust 4-bit",
+      "condition": "SAM removed (sol 5)",
+      "a_only_right": 9,
+      "b_only_right": 35,
+      "p": 0.00010604466626773501
+    },
+    {
+      "a": "ViT-Mamba robust + QSVM",
+      "b": "ViT-Mamba robust 4-bit + QSVM",
+      "condition": "original",
+      "a_only_right": 17,
+      "b_only_right": 39,
+      "p": 0.00456153274640822
+    },
+    {
+      "a": "ViT-Mamba robust + QSVM",
+      "b": "ViT-Mamba robust 4-bit + QSVM",
+      "condition": "real photos (unseen)",
+      "a_only_right": 28,
+      "b_only_right": 174,
+      "p": 6.045737988169457e-27
+    },
+    {
+      "a": "ViT-Mamba robust + QSVM",
+      "b": "ViT-Mamba robust 4-bit + QSVM",
+      "condition": "SAM removed (sol 5)",
+      "a_only_right": 16,
+      "b_only_right": 40,
+      "p": 0.0018415547884925443
+    },
+    {
+      "a": "ViT + attn robust",
+      "b": "ViT + attn robust 4-bit",
+      "condition": "original",
+      "a_only_right": 8,
+      "b_only_right": 40,
+      "p": 3.305266709219268e-06
+    },
+    {
+      "a": "ViT + attn robust",
+      "b": "ViT + attn robust 4-bit",
+      "condition": "real photos (unseen)",
+      "a_only_right": 14,
+      "b_only_right": 149,
+      "p": 1.1379336265117956e-29
+    },
+    {
+      "a": "ViT + attn robust",
+      "b": "ViT + attn robust 4-bit",
+      "condition": "SAM removed (sol 5)",
+      "a_only_right": 9,
+      "b_only_right": 41,
+      "p": 5.614100093254137e-06
+    },
+    {
+      "a": "ViT + attn robust + QSVM",
+      "b": "ViT + attn robust 4-bit + QSVM",
+      "condition": "original",
+      "a_only_right": 15,
+      "b_only_right": 53,
+      "p": 4.11597033439493e-06
+    },
+    {
+      "a": "ViT + attn robust + QSVM",
+      "b": "ViT + attn robust 4-bit + QSVM",
+      "condition": "real photos (unseen)",
+      "a_only_right": 13,
+      "b_only_right": 188,
+      "p": 6.307958333734223e-41
+    },
+    {
+      "a": "ViT + attn robust + QSVM",
+      "b": "ViT + attn robust 4-bit + QSVM",
+      "condition": "SAM removed (sol 5)",
+      "a_only_right": 16,
+      "b_only_right": 54,
+      "p": 5.85395552938811e-06
+    }
+  ]
+}

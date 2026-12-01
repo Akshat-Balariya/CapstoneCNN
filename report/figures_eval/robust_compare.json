@@ -1,0 +1,209 @@
+{
+  "class_acc": {
+    "ViT-Mamba": {
+      "original": 0.9556868537666174,
+      "flat dark (seen style)": 0.6115214180206795,
+      "patterns (unseen)": 0.14623338257016247,
+      "real photos (unseen)": 0.10044313146233383,
+      "backdrop sample only": 0.0620384047267356,
+      "SAM removed (sol 5)": 0.5553914327917282
+    },
+    "ViT-Mamba + QSVM": {
+      "original": 0.9394387001477105,
+      "flat dark (seen style)": 0.5214180206794683,
+      "patterns (unseen)": 0.12703101920236337,
+      "real photos (unseen)": 0.0915805022156573,
+      "backdrop sample only": 0.059084194977843424,
+      "SAM removed (sol 5)": 0.4608567208271787
+    },
+    "ViT-Mamba robust": {
+      "original": 0.8980797636632201,
+      "flat dark (seen style)": 0.896602658788774,
+      "patterns (unseen)": 0.8596750369276218,
+      "real photos (unseen)": 0.4017725258493353,
+      "backdrop sample only": 0.08862629246676514,
+      "SAM removed (sol 5)": 0.8936484490398818
+    },
+    "ViT-Mamba robust + QSVM": {
+      "original": 0.8862629246676514,
+      "flat dark (seen style)": 0.8818316100443131,
+      "patterns (unseen)": 0.8360413589364845,
+      "real photos (unseen)": 0.3988183161004431,
+      "backdrop sample only": 0.0620384047267356,
+      "SAM removed (sol 5)": 0.8788774002954209
+    },
+    "ViT + attn blocks": {
+      "original": 0.9453471196454948,
+      "flat dark (seen style)": 0.5760709010339734,
+      "patterns (unseen)": 0.16691285081240767,
+      "real photos (unseen)": 0.1240768094534712,
+      "backdrop sample only": 0.06646971935007386,
+      "SAM removed (sol 5)": 0.5243722304283605
+    },
+    "ViT + attn blocks + QSVM": {
+      "original": 0.9364844903988183,
+      "flat dark (seen style)": 0.518463810930576,
+      "patterns (unseen)": 0.12998522895125553,
+      "real photos (unseen)": 0.0827178729689808,
+      "backdrop sample only": 0.06942392909896603,
+      "SAM removed (sol 5)": 0.4859675036927622
+    },
+    "ViT + attn robust": {
+      "original": 0.8921713441654358,
+      "flat dark (seen style)": 0.8818316100443131,
+      "patterns (unseen)": 0.8655834564254062,
+      "real photos (unseen)": 0.4017725258493353,
+      "backdrop sample only": 0.08124076809453472,
+      "SAM removed (sol 5)": 0.8818316100443131
+    },
+    "ViT + attn robust + QSVM": {
+      "original": 0.8744460856720827,
+      "flat dark (seen style)": 0.8700147710487445,
+      "patterns (unseen)": 0.8345642540620384,
+      "real photos (unseen)": 0.33677991137370755,
+      "backdrop sample only": 0.0723781388478582,
+      "SAM removed (sol 5)": 0.8685376661742984
+    },
+    "Bit-plane ViT": {
+      "original": 0.9438700147710487,
+      "flat dark (seen style)": 0.5642540620384048,
+      "patterns (unseen)": 0.172821270310192,
+      "real photos (unseen)": 0.11225997045790251,
+      "backdrop sample only": 0.06942392909896603,
+      "SAM removed (sol 5)": 0.5435745937961596
+    },
+    "CvT-13 bg-rand": {
+      "original": 0.9630723781388478,
+      "flat dark (seen style)": 0.9542097488921714,
+      "patterns (unseen)": 0.9497784342688331,
+      "real photos (unseen)": 0.930576070901034,
+      "backdrop sample only": 0.060561299852289516,
+      "SAM removed (sol 5)": 0.9556868537666174
+    }
+  },
+  "gradcam": {
+    "ViT-Mamba": {
+      "heat_inside_leaf": 0.1556082951049253,
+      "peak_on_leaf": 0.08862629246676514,
+      "leaf_area": 0.1981552851245742
+    },
+    "ViT-Mamba robust": {
+      "heat_inside_leaf": 0.3117855386706898,
+      "peak_on_leaf": 0.3072378138847858,
+      "leaf_area": 0.1981552851245742
+    },
+    "ViT + attn blocks": {
+      "heat_inside_leaf": 0.27176421775260423,
+      "peak_on_leaf": 0.2378138847858198,
+      "leaf_area": 0.1981552851245742
+    },
+    "ViT + attn robust": {
+      "heat_inside_leaf": 0.5719142210268037,
+      "peak_on_leaf": 0.6233382570162481,
+      "leaf_area": 0.1981552851245742
+    },
+    "CvT-13 bg-rand": {
+      "heat_inside_leaf": 0.6300161705559565,
+      "peak_on_leaf": 0.827178729689808,
+      "leaf_area": 0.1981552851245742
+    }
+  },
+  "mcnemar": [
+    {
+      "a": "ViT-Mamba",
+      "b": "ViT-Mamba robust",
+      "condition": "original",
+      "a_only_right": 48,
+      "b_only_right": 9,
+      "p": 1.520195229143262e-07
+    },
+    {
+      "a": "ViT-Mamba",
+      "b": "ViT-Mamba robust",
+      "condition": "real photos (unseen)",
+      "a_only_right": 4,
+      "b_only_right": 208,
+      "p": 2.533929293266665e-56
+    },
+    {
+      "a": "ViT-Mamba",
+      "b": "ViT-Mamba robust",
+      "condition": "SAM removed (sol 5)",
+      "a_only_right": 16,
+      "b_only_right": 245,
+      "p": 8.001089141282956e-54
+    },
+    {
+      "a": "ViT-Mamba + QSVM",
+      "b": "ViT-Mamba robust + QSVM",
+      "condition": "original",
+      "a_only_right": 54,
+      "b_only_right": 18,
+      "p": 2.568720337924735e-05
+    },
+    {
+      "a": "ViT-Mamba + QSVM",
+      "b": "ViT-Mamba robust + QSVM",
+      "condition": "real photos (unseen)",
+      "a_only_right": 6,
+      "b_only_right": 214,
+      "p": 1.7947561421164305e-55
+    },
+    {
+      "a": "ViT-Mamba + QSVM",
+      "b": "ViT-Mamba robust + QSVM",
+      "condition": "SAM removed (sol 5)",
+      "a_only_right": 14,
+      "b_only_right": 297,
+      "p": 3.3947059580027334e-70
+    },
+    {
+      "a": "ViT + attn blocks",
+      "b": "ViT + attn robust",
+      "condition": "original",
+      "a_only_right": 47,
+      "b_only_right": 11,
+      "p": 2.031594536044956e-06
+    },
+    {
+      "a": "ViT + attn blocks",
+      "b": "ViT + attn robust",
+      "condition": "real photos (unseen)",
+      "a_only_right": 13,
+      "b_only_right": 201,
+      "p": 1.7740443989589056e-44
+    },
+    {
+      "a": "ViT + attn blocks",
+      "b": "ViT + attn robust",
+      "condition": "SAM removed (sol 5)",
+      "a_only_right": 13,
+      "b_only_right": 255,
+      "p": 1.952478887016591e-59
+    },
+    {
+      "a": "ViT + attn blocks + QSVM",
+      "b": "ViT + attn robust + QSVM",
+      "condition": "original",
+      "a_only_right": 57,
+      "b_only_right": 15,
+      "p": 6.539968221733264e-07
+    },
+    {
+      "a": "ViT + attn blocks + QSVM",
+      "b": "ViT + attn robust + QSVM",
+      "condition": "real photos (unseen)",
+      "a_only_right": 10,
+      "b_only_right": 182,
+      "p": 4.98041622273063e-42
+    },
+    {
+      "a": "ViT + attn blocks + QSVM",
+      "b": "ViT + attn robust + QSVM",
+      "condition": "SAM removed (sol 5)",
+      "a_only_right": 18,
+      "b_only_right": 277,
+      "p": 8.846088983808426e-61
+    }
+  ]
+}

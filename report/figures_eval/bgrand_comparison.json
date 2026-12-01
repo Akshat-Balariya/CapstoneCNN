@@ -1,0 +1,66 @@
+{
+  "CvT-13": {
+    "original": {
+      "class_acc": 0.9675036927621861,
+      "healthy_diseased_acc": 0.9867060561299852,
+      "missed": 6,
+      "alarms": 3
+    },
+    "flat dark (seen style)": {
+      "class_acc": 0.7976366322008862,
+      "healthy_diseased_acc": 0.9527326440177253,
+      "missed": 19,
+      "alarms": 13
+    },
+    "patterns (unseen)": {
+      "class_acc": 0.5923190546528804,
+      "healthy_diseased_acc": 0.8833087149187593,
+      "missed": 38,
+      "alarms": 41
+    },
+    "real photos (unseen)": {
+      "class_acc": 0.397341211225997,
+      "healthy_diseased_acc": 0.7355982274741507,
+      "missed": 41,
+      "alarms": 138
+    },
+    "backdrop sample only": {
+      "class_acc": 0.0723781388478582,
+      "healthy_diseased_acc": 0.5317577548005908,
+      "missed": 311,
+      "alarms": 6
+    }
+  },
+  "CvT-13 + random backgrounds": {
+    "original": {
+      "class_acc": 0.9630723781388478,
+      "healthy_diseased_acc": 0.9763663220088626,
+      "missed": 11,
+      "alarms": 5
+    },
+    "flat dark (seen style)": {
+      "class_acc": 0.9542097488921714,
+      "healthy_diseased_acc": 0.9719350073855244,
+      "missed": 11,
+      "alarms": 8
+    },
+    "patterns (unseen)": {
+      "class_acc": 0.9497784342688331,
+      "healthy_diseased_acc": 0.9689807976366323,
+      "missed": 16,
+      "alarms": 5
+    },
+    "real photos (unseen)": {
+      "class_acc": 0.930576070901034,
+      "healthy_diseased_acc": 0.9630723781388478,
+      "missed": 20,
+      "alarms": 5
+    },
+    "backdrop sample only": {
+      "class_acc": 0.060561299852289516,
+      "healthy_diseased_acc": 0.4771048744460857,
+      "missed": 193,
+      "alarms": 161
+    }
+  }
+}

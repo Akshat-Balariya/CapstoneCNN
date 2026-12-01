@@ -1,0 +1,132 @@
+{
+  "chance": 0.07680945347119646,
+  "corners_touching_mask": 0,
+  "results": {
+    "CNN": {
+      "original": {
+        "class_acc": 0.9601181683899557,
+        "healthy_diseased_acc": 0.9807976366322009
+      },
+      "leaf only": {
+        "class_acc": 0.5110782865583456,
+        "healthy_diseased_acc": 0.8124076809453471
+      },
+      "leaf hidden": {
+        "class_acc": 0.10782865583456426,
+        "healthy_diseased_acc": 0.5317577548005908
+      },
+      "backdrop sample": {
+        "class_acc": 0.1019202363367799,
+        "healthy_diseased_acc": 0.5110782865583456
+      }
+    },
+    "CvT-13": {
+      "original": {
+        "class_acc": 0.9675036927621861,
+        "healthy_diseased_acc": 0.9867060561299852
+      },
+      "leaf only": {
+        "class_acc": 0.7976366322008862,
+        "healthy_diseased_acc": 0.9527326440177253
+      },
+      "leaf hidden": {
+        "class_acc": 0.24963072378138848,
+        "healthy_diseased_acc": 0.604135893648449
+      },
+      "backdrop sample": {
+        "class_acc": 0.0723781388478582,
+        "healthy_diseased_acc": 0.5317577548005908
+      }
+    },
+    "ViT-B/16": {
+      "original": {
+        "class_acc": 0.9689807976366323,
+        "healthy_diseased_acc": 0.9748892171344166
+      },
+      "leaf only": {
+        "class_acc": 0.8729689807976366,
+        "healthy_diseased_acc": 0.9630723781388478
+      },
+      "leaf hidden": {
+        "class_acc": 0.22451994091580502,
+        "healthy_diseased_acc": 0.5568685376661743
+      },
+      "backdrop sample": {
+        "class_acc": 0.059084194977843424,
+        "healthy_diseased_acc": 0.5036927621861153
+      }
+    },
+    "Bit-plane ViT": {
+      "original": {
+        "class_acc": 0.9438700147710487,
+        "healthy_diseased_acc": 0.9542097488921714
+      },
+      "leaf only": {
+        "class_acc": 0.5642540620384048,
+        "healthy_diseased_acc": 0.741506646971935
+      },
+      "leaf hidden": {
+        "class_acc": 0.2363367799113737,
+        "healthy_diseased_acc": 0.5273264401772526
+      },
+      "backdrop sample": {
+        "class_acc": 0.06942392909896603,
+        "healthy_diseased_acc": 0.4963072378138848
+      }
+    },
+    "Bit-plane ViT + QSVM": {
+      "original": {
+        "class_acc": 0.9335302806499262,
+        "healthy_diseased_acc": 0.948301329394387
+      },
+      "leaf only": {
+        "class_acc": 0.5243722304283605,
+        "healthy_diseased_acc": 0.6957163958641064
+      },
+      "leaf hidden": {
+        "class_acc": 0.13884785819793205,
+        "healthy_diseased_acc": 0.5066469719350074
+      },
+      "backdrop sample": {
+        "class_acc": 0.06646971935007386,
+        "healthy_diseased_acc": 0.5110782865583456
+      }
+    },
+    "ViT-Mamba": {
+      "original": {
+        "class_acc": 0.9556868537666174,
+        "healthy_diseased_acc": 0.9645494830132939
+      },
+      "leaf only": {
+        "class_acc": 0.6115214180206795,
+        "healthy_diseased_acc": 0.7444608567208272
+      },
+      "leaf hidden": {
+        "class_acc": 0.18906942392909898,
+        "healthy_diseased_acc": 0.4815361890694239
+      },
+      "backdrop sample": {
+        "class_acc": 0.0620384047267356,
+        "healthy_diseased_acc": 0.5066469719350074
+      }
+    },
+    "ViT-Mamba + QSVM": {
+      "original": {
+        "class_acc": 0.9394387001477105,
+        "healthy_diseased_acc": 0.9527326440177253
+      },
+      "leaf only": {
+        "class_acc": 0.5214180206794683,
+        "healthy_diseased_acc": 0.6942392909896603
+      },
+      "leaf hidden": {
+        "class_acc": 0.17872968980797638,
+        "healthy_diseased_acc": 0.5036927621861153
+      },
+      "backdrop sample": {
+        "class_acc": 0.059084194977843424,
+        "healthy_diseased_acc": 0.5051698670605613
+      }
+    }
+  }
+}

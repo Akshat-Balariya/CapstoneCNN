@@ -1,0 +1,282 @@
+{
+  "models": {
+    "CNN": {
+      "train_acc": 0.9720457433290979,
+      "val_acc": 0.9571639586410635,
+      "test_acc": 0.9601181683899557,
+      "macro_precision": 0.9570961287177528,
+      "macro_recall": 0.9472842713913147,
+      "macro_f1": 0.9499710778903331,
+      "species_acc": 0.9778434268833087,
+      "healthy_diseased_acc": 0.9807976366322009,
+      "missed_disease": 5,
+      "false_alarms": 8,
+      "macro_ovr_auc": 0.9994249260021749,
+      "healthy_vs_diseased_auc": 0.9969363707776905,
+      "silhouette": 0.4378076195716858,
+      "heat_inside_leaf": 0.45412619367464263,
+      "peak_inside_leaf": 0.9343283582089552,
+      "params_millions": 4.85119
+    },
+    "CvT-13": {
+      "train_acc": 0.9882465057179162,
+      "val_acc": 0.9719350073855244,
+      "test_acc": 0.9675036927621861,
+      "macro_precision": 0.9611446728277628,
+      "macro_recall": 0.9558445873379945,
+      "macro_f1": 0.9571422398148116,
+      "species_acc": 0.9807976366322009,
+      "healthy_diseased_acc": 0.9867060561299852,
+      "missed_disease": 6,
+      "false_alarms": 3,
+      "macro_ovr_auc": 0.9990966546053887,
+      "healthy_vs_diseased_auc": 0.9971894911407874,
+      "silhouette": 0.45220857858657837,
+      "heat_inside_leaf": 0.6105596474218947,
+      "peak_inside_leaf": 0.7313432835820896,
+      "params_millions": 19.62095
+    },
+    "ViT-B/16": {
+      "train_acc": 0.9876111817026684,
+      "val_acc": 0.9748892171344166,
+      "test_acc": 0.9689807976366323,
+      "macro_precision": 0.9655985564329096,
+      "macro_recall": 0.9632668676234146,
+      "macro_f1": 0.9629100453797821,
+      "species_acc": 0.9926144756277696,
+      "healthy_diseased_acc": 0.9748892171344166,
+      "missed_disease": 12,
+      "false_alarms": 5,
+      "macro_ovr_auc": 0.9992574899059163,
+      "healthy_vs_diseased_auc": 0.9960373570742778,
+      "silhouette": 0.4015219807624817,
+      "heat_inside_leaf": 0.3707201718595991,
+      "peak_inside_leaf": 0.30149253731343284,
+      "params_millions": 85.815574
+    },
+    "Bit-plane ViT": {
+      "train_acc": 0.979987293519695,
+      "val_acc": 0.930576070901034,
+      "test_acc": 0.9438700147710487,
+      "macro_precision": 0.9332509716897068,
+      "macro_recall": 0.9215326470440565,
+      "macro_f1": 0.9228766160129681,
+      "species_acc": 0.983751846381093,
+      "healthy_diseased_acc": 0.9542097488921714,
+      "missed_disease": 15,
+      "false_alarms": 16,
+      "macro_ovr_auc": 0.9971539975191525,
+      "healthy_vs_diseased_auc": 0.9884786593349044,
+      "silhouette": 0.37684839963912964,
+      "heat_inside_leaf": 0.3578382601934084,
+      "peak_inside_leaf": 0.3194029850746269,
+      "params_millions": 89.944342
+    },
+    "ViT-Mamba": {
+      "train_acc": 0.9834815756035579,
+      "val_acc": 0.9335302806499262,
+      "test_acc": 0.9556868537666174,
+      "macro_precision": 0.9530054516169333,
+      "macro_recall": 0.9439110456466661,
+      "macro_f1": 0.9462535699124089,
+      "species_acc": 0.9911373707533235,
+      "healthy_diseased_acc": 0.9645494830132939,
+      "missed_disease": 13,
+      "false_alarms": 11,
+      "macro_ovr_auc": 0.9975969369439928,
+      "healthy_vs_diseased_auc": 0.9873963515754561,
+      "silhouette": 0.42178580164909363,
+      "heat_inside_leaf": 0.20493145934618842,
+      "peak_inside_leaf": 0.13134328358208955,
+      "params_millions": 104.646486
+    },
+    "ViT + attn blocks": {
+      "train_acc": 0.9818932655654383,
+      "val_acc": 0.9276218611521418,
+      "test_acc": 0.9453471196454948,
+      "macro_precision": 0.9413465055670706,
+      "macro_recall": 0.9327872261037747,
+      "macro_f1": 0.9352174415847704,
+      "species_acc": 0.9807976366322009,
+      "healthy_diseased_acc": 0.9615952732644018,
+      "missed_disease": 14,
+      "false_alarms": 12,
+      "macro_ovr_auc": 0.9981315666052217,
+      "healthy_vs_diseased_auc": 0.9909749498123418,
+      "silhouette": 0.4277797341346741,
+      "params_millions": 118.29583
+    },
+    "Bit-plane ViT + QSVM": {
+      "train_acc": 0.9736340533672173,
+      "val_acc": 0.9246676514032496,
+      "test_acc": 0.9335302806499262,
+      "macro_precision": 0.9157945010906328,
+      "macro_recall": 0.9084324159516441,
+      "macro_f1": 0.9077766229549592,
+      "species_acc": 0.9778434268833087,
+      "healthy_diseased_acc": 0.948301329394387,
+      "missed_disease": 13,
+      "false_alarms": 22,
+      "macro_ovr_auc": 0.994972945221948,
+      "healthy_vs_diseased_auc": 0.9761281312734573,
+      "silhouette": 0.38073665789699707
+    },
+    "ViT-Mamba + QSVM": {
+      "train_acc": 0.9831639135959339,
+      "val_acc": 0.9320531757754801,
+      "test_acc": 0.9394387001477105,
+      "macro_precision": 0.927724587119516,
+      "macro_recall": 0.922022848176632,
+      "macro_f1": 0.9226835173565141,
+      "species_acc": 0.983751846381093,
+      "healthy_diseased_acc": 0.9527326440177253,
+      "missed_disease": 17,
+      "false_alarms": 15,
+      "macro_ovr_auc": 0.9958985383995873,
+      "healthy_vs_diseased_auc": 0.985310290652003,
+      "silhouette": 0.37065432708448237
+    },
+    "ViT + attn blocks + QSVM": {
+      "train_acc": 0.9812579415501906,
+      "val_acc": 0.930576070901034,
+      "test_acc": 0.9364844903988183,
+      "macro_precision": 0.9185219126761791,
+      "macro_recall": 0.9152061043754363,
+      "macro_f1": 0.9164010932993439,
+      "species_acc": 0.983751846381093,
+      "healthy_diseased_acc": 0.9527326440177253,
+      "missed_disease": 17,
+      "false_alarms": 15,
+      "macro_ovr_auc": 0.9953426227532607,
+      "healthy_vs_diseased_auc": 0.9900061098018678,
+      "silhouette": 0.48525241892356863
+    }
+  },
+  "mcnemar": [
+    {
+      "a": "ViT-Mamba",
+      "b": "Bit-plane ViT",
+      "metric": "class",
+      "a_only_right": 17,
+      "b_only_right": 9,
+      "p": 0.16863754391670227
+    },
+    {
+      "a": "ViT-Mamba",
+      "b": "Bit-plane ViT",
+      "metric": "healthy/diseased",
+      "a_only_right": 14,
+      "b_only_right": 7,
+      "p": 0.18924713134765625
+    },
+    {
+      "a": "ViT-Mamba",
+      "b": "ViT + attn blocks",
+      "metric": "class",
+      "a_only_right": 18,
+      "b_only_right": 11,
+      "p": 0.26493089646101
+    },
+    {
+      "a": "ViT-Mamba",
+      "b": "ViT + attn blocks",
+      "metric": "healthy/diseased",
+      "a_only_right": 10,
+      "b_only_right": 8,
+      "p": 0.8145294189453125
+    },
+    {
+      "a": "ViT-Mamba + QSVM",
+      "b": "Bit-plane ViT + QSVM",
+      "metric": "class",
+      "a_only_right": 22,
+      "b_only_right": 18,
+      "p": 0.6358280026288412
+    },
+    {
+      "a": "ViT-Mamba + QSVM",
+      "b": "Bit-plane ViT + QSVM",
+      "metric": "healthy/diseased",
+      "a_only_right": 18,
+      "b_only_right": 15,
+      "p": 0.7283324808813632
+    },
+    {
+      "a": "ViT-Mamba + QSVM",
+      "b": "ViT + attn blocks + QSVM",
+      "metric": "class",
+      "a_only_right": 18,
+      "b_only_right": 16,
+      "p": 0.8641662404406816
+    },
+    {
+      "a": "ViT-Mamba + QSVM",
+      "b": "ViT + attn blocks + QSVM",
+      "metric": "healthy/diseased",
+      "a_only_right": 12,
+      "b_only_right": 12,
+      "p": 1.0
+    },
+    {
+      "a": "ViT-Mamba + QSVM",
+      "b": "ViT-Mamba",
+      "metric": "class",
+      "a_only_right": 5,
+      "b_only_right": 16,
+      "p": 0.02660369873046875
+    },
+    {
+      "a": "ViT-Mamba + QSVM",
+      "b": "ViT-Mamba",
+      "metric": "healthy/diseased",
+      "a_only_right": 4,
+      "b_only_right": 12,
+      "p": 0.076812744140625
+    },
+    {
+      "a": "ViT-Mamba",
+      "b": "ViT-B/16",
+      "metric": "class",
+      "a_only_right": 12,
+      "b_only_right": 21,
+      "p": 0.16275565745308995
+    },
+    {
+      "a": "ViT-Mamba",
+      "b": "ViT-B/16",
+      "metric": "healthy/diseased",
+      "a_only_right": 10,
+      "b_only_right": 17,
+      "p": 0.24778856337070465
+    },
+    {
+      "a": "ViT-Mamba",
+      "b": "CvT-13",
+      "metric": "class",
+      "a_only_right": 14,
+      "b_only_right": 22,
+      "p": 0.2429849540349096
+    },
+    {
+      "a": "ViT-Mamba",
+      "b": "CvT-13",
+      "metric": "healthy/diseased",
+      "a_only_right": 4,
+      "b_only_right": 19,
+      "p": 0.002599477767944336
+    }
+  ],
+  "umap_silhouette": {
+    "Before: raw pixels": -0.0510241724550724,
+    "After: CNN": 0.4378076195716858,
+    "After: CvT-13": 0.45220857858657837,
+    "After: ViT-B/16": 0.4015219807624817,
+    "After: Bit-plane ViT": 0.37684839963912964,
+    "After: Bit-plane ViT + QSVM": 0.38073665789699707,
+    "After: ViT-Mamba": 0.42178580164909363,
+    "After: ViT-Mamba + QSVM": 0.37065432708448237,
+    "After: ViT + attn blocks": 0.4277797341346741,
+    "After: ViT + attn blocks + QSVM": 0.48525241892356863
+  },
+  "leaf_area_chance": 0.24508393142704843
+}

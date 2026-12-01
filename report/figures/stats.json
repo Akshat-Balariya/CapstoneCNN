@@ -1,0 +1,629 @@
+{
+  "dataset": {
+    "n_images": 4502,
+    "n_classes": 22,
+    "split": {
+      "train": 3148,
+      "val": 677,
+      "test": 677
+    },
+    "per_class": [
+      {
+        "class": "Alstonia_Scholaris___diseased",
+        "total": 254,
+        "train": 178,
+        "val": 38,
+        "test": 38
+      },
+      {
+        "class": "Alstonia_Scholaris___healthy",
+        "total": 179,
+        "train": 125,
+        "val": 27,
+        "test": 27
+      },
+      {
+        "class": "Arjun___diseased",
+        "total": 232,
+        "train": 162,
+        "val": 35,
+        "test": 35
+      },
+      {
+        "class": "Arjun___healthy",
+        "total": 220,
+        "train": 154,
+        "val": 33,
+        "test": 33
+      },
+      {
+        "class": "Bael___diseased",
+        "total": 118,
+        "train": 82,
+        "val": 18,
+        "test": 18
+      },
+      {
+        "class": "Basil___healthy",
+        "total": 148,
+        "train": 104,
+        "val": 22,
+        "test": 22
+      },
+      {
+        "class": "Chinar___diseased",
+        "total": 120,
+        "train": 84,
+        "val": 18,
+        "test": 18
+      },
+      {
+        "class": "Chinar___healthy",
+        "total": 103,
+        "train": 73,
+        "val": 15,
+        "test": 15
+      },
+      {
+        "class": "Guava___diseased",
+        "total": 142,
+        "train": 100,
+        "val": 21,
+        "test": 21
+      },
+      {
+        "class": "Guava___healthy",
+        "total": 277,
+        "train": 193,
+        "val": 42,
+        "test": 42
+      },
+      {
+        "class": "Jamun___diseased",
+        "total": 345,
+        "train": 241,
+        "val": 52,
+        "test": 52
+      },
+      {
+        "class": "Jamun___healthy",
+        "total": 279,
+        "train": 195,
+        "val": 42,
+        "test": 42
+      },
+      {
+        "class": "Jatropha___diseased",
+        "total": 124,
+        "train": 86,
+        "val": 19,
+        "test": 19
+      },
+      {
+        "class": "Jatropha___healthy",
+        "total": 133,
+        "train": 93,
+        "val": 20,
+        "test": 20
+      },
+      {
+        "class": "Lemon___diseased",
+        "total": 77,
+        "train": 53,
+        "val": 12,
+        "test": 12
+      },
+      {
+        "class": "Lemon___healthy",
+        "total": 159,
+        "train": 111,
+        "val": 24,
+        "test": 24
+      },
+      {
+        "class": "Mango___diseased",
+        "total": 265,
+        "train": 185,
+        "val": 40,
+        "test": 40
+      },
+      {
+        "class": "Mango___healthy",
+        "total": 170,
+        "train": 118,
+        "val": 26,
+        "test": 26
+      },
+      {
+        "class": "Pomegranate___diseased",
+        "total": 272,
+        "train": 190,
+        "val": 41,
+        "test": 41
+      },
+      {
+        "class": "Pomegranate___healthy",
+        "total": 287,
+        "train": 201,
+        "val": 43,
+        "test": 43
+      },
+      {
+        "class": "Pongamia_Pinnata___diseased",
+        "total": 276,
+        "train": 194,
+        "val": 41,
+        "test": 41
+      },
+      {
+        "class": "Pongamia_Pinnata___healthy",
+        "total": 322,
+        "train": 226,
+        "val": 48,
+        "test": 48
+      }
+    ]
+  },
+  "bitplane_curve": {
+    "epochs": 30,
+    "best_val": 93.06,
+    "best_epoch": 28,
+    "final_train_acc": 97.51
+  },
+  "plane_ratio": [
+    [
+      29.093,
+      14.549,
+      7.186,
+      3.425,
+      1.759,
+      1.236,
+      1.103,
+      1.118
+    ],
+    [
+      21.899,
+      10.927,
+      5.436,
+      2.66,
+      1.475,
+      1.102,
+      1.028,
+      1.043
+    ],
+    [
+      32.689,
+      16.373,
+      8.128,
+      3.789,
+      1.925,
+      1.229,
+      1.143,
+      1.083
+    ]
+  ],
+  "plane_rel_msb": [
+    [
+      0.2034,
+      0.2034,
+      0.2009,
+      0.1915,
+      0.1968,
+      0.2764,
+      0.4933,
+      1.0
+    ],
+    [
+      0.1641,
+      0.1637,
+      0.1629,
+      0.1594,
+      0.1768,
+      0.2642,
+      0.4927,
+      1.0
+    ],
+    [
+      0.2357,
+      0.2361,
+      0.2344,
+      0.2186,
+      0.222,
+      0.2835,
+      0.5277,
+      1.0
+    ]
+  ],
+  "sweep": [
+    {
+      "bandwidth": 0.05,
+      "offdiag": 0.6391,
+      "C": 10.0,
+      "val": 92.47,
+      "secs": 300.4
+    },
+    {
+      "bandwidth": 0.1,
+      "offdiag": 0.1249,
+      "C": 1.0,
+      "val": 92.32,
+      "secs": 467.0
+    },
+    {
+      "bandwidth": 0.2,
+      "offdiag": 0.0436,
+      "C": 1.0,
+      "val": 92.17,
+      "secs": 177.6
+    },
+    {
+      "bandwidth": 0.4,
+      "offdiag": 0.0206,
+      "C": 100.0,
+      "val": 89.96,
+      "secs": 149.4
+    },
+    {
+      "bandwidth": 0.7,
+      "offdiag": 0.0083,
+      "C": 100.0,
+      "val": 86.26,
+      "secs": 149.4
+    },
+    {
+      "bandwidth": 1.0,
+      "offdiag": 0.006,
+      "C": 1.0,
+      "val": 84.93,
+      "secs": 312.3
+    }
+  ],
+  "results": [
+    {
+      "stem": "vit_b16_scratch_fit",
+      "label": "ViT-B/16 from scratch, 15 ep",
+      "class_acc": 0.8404726735598228,
+      "species_acc": 0.8862629246676514,
+      "binary_acc": 0.9069423929098966,
+      "missed": 26,
+      "alarms": 37,
+      "minutes": 7.527985004583995,
+      "best_epoch": 14,
+      "params_trainable": 85815574,
+      "best_val_acc": 0.8345642540620384
+    },
+    {
+      "stem": "vit_b16_scratch40_fit",
+      "label": "ViT-B/16 from scratch, 40 ep",
+      "class_acc": 0.8818316100443131,
+      "species_acc": 0.9364844903988183,
+      "binary_acc": 0.9276218611521418,
+      "missed": 22,
+      "alarms": 27,
+      "minutes": 18.20453388293584,
+      "best_epoch": 35,
+      "params_trainable": 85815574,
+      "best_val_acc": 0.8951255539143279
+    },
+    {
+      "stem": "vit_b16_probe_fit",
+      "label": "ViT-B/16 linear probe",
+      "class_acc": 0.8537666174298375,
+      "species_acc": 0.930576070901034,
+      "binary_acc": 0.9172821270310192,
+      "missed": 51,
+      "alarms": 5,
+      "minutes": 3.4958206017812095,
+      "best_epoch": 11,
+      "params_trainable": 16918,
+      "best_val_acc": 0.8700147710487445
+    },
+    {
+      "stem": "vit_b16_ft8_fit",
+      "label": "ViT-B/16 fine-tune, 8 ep",
+      "class_acc": 0.9675036927621861,
+      "species_acc": 0.9896602658788775,
+      "binary_acc": 0.9778434268833087,
+      "missed": 10,
+      "alarms": 5,
+      "minutes": 4.678640353679657,
+      "best_epoch": 6,
+      "params_trainable": 85815574,
+      "best_val_acc": 0.9734121122599705
+    },
+    {
+      "stem": "vit_b16_finetune_fit",
+      "label": "ViT-B/16 fine-tune, 15 ep",
+      "class_acc": 0.9689807976366323,
+      "species_acc": 0.9926144756277696,
+      "binary_acc": 0.9748892171344166,
+      "missed": 12,
+      "alarms": 5,
+      "minutes": 8.088236180941264,
+      "best_epoch": 7,
+      "params_trainable": 85815574,
+      "best_val_acc": 0.9748892171344166
+    },
+    {
+      "stem": "vit_b16_finetune_center",
+      "label": "ViT-B/16 fine-tune, centre crop",
+      "class_acc": 0.9778434268833087,
+      "species_acc": 0.9926144756277696,
+      "binary_acc": 0.9852289512555391,
+      "missed": 5,
+      "alarms": 5,
+      "minutes": 7.374247642358144,
+      "best_epoch": 10,
+      "params_trainable": 85815574,
+      "best_val_acc": 0.9778434268833087
+    },
+    {
+      "stem": "bitplane_vit_p8_fold",
+      "label": "Bit-plane ViT, 15 ep",
+      "class_acc": 0.9335302806499262,
+      "species_acc": 0.9748892171344166,
+      "binary_acc": 0.9571639586410635,
+      "missed": 16,
+      "alarms": 13,
+      "minutes": 9.28426715930303,
+      "best_epoch": 15,
+      "params_trainable": 89944342,
+      "best_val_acc": 0.930576070901034
+    },
+    {
+      "stem": "bitplane_vit_p8_fold_e30",
+      "label": "Bit-plane ViT, 30 ep",
+      "class_acc": 0.9438700147710487,
+      "species_acc": 0.983751846381093,
+      "binary_acc": 0.9542097488921714,
+      "missed": 15,
+      "alarms": 16,
+      "minutes": 14.616507160663605,
+      "best_epoch": 28,
+      "params_trainable": 89944342,
+      "best_val_acc": 0.930576070901034
+    },
+    {
+      "stem": "qsvm_lda10_r2",
+      "label": "Bit-plane ViT 15 ep + QSVM (LDA-10)",
+      "class_acc": 0.8818316100443131,
+      "species_acc": 0.9778434268833087,
+      "binary_acc": 0.896602658788774,
+      "missed": 41,
+      "alarms": 29,
+      "val_acc": 0.8670605612998523,
+      "n_support": 631
+    },
+    {
+      "stem": "qsvm_pca12_r2",
+      "label": "Bit-plane ViT 15 ep + QSVM (PCA-12)",
+      "class_acc": 0.9335302806499262,
+      "species_acc": 0.9734121122599705,
+      "binary_acc": 0.9586410635155096,
+      "missed": 12,
+      "alarms": 16,
+      "val_acc": 0.9231905465288035,
+      "n_support": 617
+    },
+    {
+      "stem": "qsvm_pca12_r2_e30",
+      "label": "Bit-plane ViT 30 ep + QSVM (PCA-12)",
+      "class_acc": 0.9335302806499262,
+      "species_acc": 0.9778434268833087,
+      "binary_acc": 0.948301329394387,
+      "missed": 13,
+      "alarms": 22,
+      "val_acc": 0.9246676514032496,
+      "n_support": 632
+    }
+  ],
+  "rbf_e30": {
+    "C": 10.0,
+    "gamma": 1.0,
+    "test": {
+      "class_acc": 0.9364844903988183,
+      "species_acc": 0.9763663220088626,
+      "binary_acc": 0.9512555391432792,
+      "missed": 11,
+      "n_diseased": 335,
+      "alarms": 22,
+      "n_healthy": 342
+    }
+  },
+  "mcnemar": [
+    {
+      "a": "ViT-B/16 fine-tune, 15 ep",
+      "b": "Bit-plane ViT, 30 ep",
+      "metric": "class",
+      "a_only": 27,
+      "b_only": 10,
+      "p": 0.007632078602910042
+    },
+    {
+      "a": "ViT-B/16 fine-tune, 15 ep",
+      "b": "Bit-plane ViT, 30 ep",
+      "metric": "binary",
+      "a_only": 23,
+      "b_only": 9,
+      "p": 0.020061607006937265
+    },
+    {
+      "a": "Bit-plane ViT, 30 ep",
+      "b": "Bit-plane ViT 30 ep + QSVM (PCA-12)",
+      "metric": "class",
+      "a_only": 17,
+      "b_only": 10,
+      "p": 0.24778856337070465
+    },
+    {
+      "a": "Bit-plane ViT, 30 ep",
+      "b": "Bit-plane ViT 30 ep + QSVM (PCA-12)",
+      "metric": "binary",
+      "a_only": 14,
+      "b_only": 10,
+      "p": 0.5412561893463135
+    },
+    {
+      "a": "ViT-B/16 fine-tune, 15 ep",
+      "b": "Bit-plane ViT 30 ep + QSVM (PCA-12)",
+      "metric": "class",
+      "a_only": 34,
+      "b_only": 10,
+      "p": 0.00038813090293388086
+    },
+    {
+      "a": "ViT-B/16 fine-tune, 15 ep",
+      "b": "Bit-plane ViT 30 ep + QSVM (PCA-12)",
+      "metric": "binary",
+      "a_only": 27,
+      "b_only": 9,
+      "p": 0.00393317302223295
+    },
+    {
+      "a": "ViT-B/16 from scratch, 40 ep",
+      "b": "Bit-plane ViT, 30 ep",
+      "metric": "class",
+      "a_only": 14,
+      "b_only": 56,
+      "p": 4.3028401315359276e-07
+    },
+    {
+      "a": "ViT-B/16 from scratch, 40 ep",
+      "b": "Bit-plane ViT, 30 ep",
+      "metric": "binary",
+      "a_only": 12,
+      "b_only": 30,
+      "p": 0.007915897334896727
+    },
+    {
+      "a": "ViT-B/16 linear probe",
+      "b": "Bit-plane ViT, 30 ep",
+      "metric": "class",
+      "a_only": 16,
+      "b_only": 77,
+      "p": 9.629776957272858e-11
+    },
+    {
+      "a": "ViT-B/16 linear probe",
+      "b": "Bit-plane ViT, 30 ep",
+      "metric": "binary",
+      "a_only": 18,
+      "b_only": 43,
+      "p": 0.0018681010309752506
+    },
+    {
+      "a": "Bit-plane ViT, 15 ep",
+      "b": "Bit-plane ViT, 30 ep",
+      "metric": "class",
+      "a_only": 9,
+      "b_only": 16,
+      "p": 0.2295229434967041
+    },
+    {
+      "a": "Bit-plane ViT, 15 ep",
+      "b": "Bit-plane ViT, 30 ep",
+      "metric": "binary",
+      "a_only": 9,
+      "b_only": 7,
+      "p": 0.803619384765625
+    }
+  ],
+  "per_class_recall": {
+    "classes": [
+      "Alstonia_Scholaris___diseased",
+      "Alstonia_Scholaris___healthy",
+      "Arjun___diseased",
+      "Arjun___healthy",
+      "Bael___diseased",
+      "Basil___healthy",
+      "Chinar___diseased",
+      "Chinar___healthy",
+      "Guava___diseased",
+      "Guava___healthy",
+      "Jamun___diseased",
+      "Jamun___healthy",
+      "Jatropha___diseased",
+      "Jatropha___healthy",
+      "Lemon___diseased",
+      "Lemon___healthy",
+      "Mango___diseased",
+      "Mango___healthy",
+      "Pomegranate___diseased",
+      "Pomegranate___healthy",
+      "Pongamia_Pinnata___diseased",
+      "Pongamia_Pinnata___healthy"
+    ],
+    "bitplane_vit_p8_fold_e30": [
+      1.0,
+      0.9259259259259259,
+      1.0,
+      0.9090909090909091,
+      1.0,
+      0.9545454545454546,
+      0.8333333333333334,
+      0.8666666666666667,
+      0.9523809523809523,
+      1.0,
+      0.9615384615384616,
+      0.9523809523809523,
+      0.8947368421052632,
+      0.75,
+      0.5,
+      0.9583333333333334,
+      0.975,
+      1.0,
+      0.9512195121951219,
+      0.9302325581395349,
+      1.0,
+      0.9583333333333334
+    ],
+    "qsvm_pca12_r2_e30": [
+      1.0,
+      0.9259259259259259,
+      1.0,
+      0.9393939393939394,
+      1.0,
+      0.9090909090909091,
+      0.9444444444444444,
+      0.6666666666666666,
+      0.9523809523809523,
+      1.0,
+      0.9615384615384616,
+      0.9285714285714286,
+      0.8421052631578947,
+      0.5,
+      0.6666666666666666,
+      0.9583333333333334,
+      0.975,
+      1.0,
+      0.926829268292683,
+      0.9302325581395349,
+      1.0,
+      0.9583333333333334
+    ],
+    "vit_b16_finetune_fit": [
+      1.0,
+      0.9629629629629629,
+      0.9714285714285714,
+      1.0,
+      1.0,
+      1.0,
+      0.7777777777777778,
+      1.0,
+      0.9523809523809523,
+      0.9761904761904762,
+      0.9807692307692307,
+      0.9285714285714286,
+      0.8947368421052632,
+      0.95,
+      0.9166666666666666,
+      1.0,
+      0.95,
+      1.0,
+      0.975609756097561,
+      1.0,
+      0.975609756097561,
+      0.9791666666666666
+    ]
+  }
+}
