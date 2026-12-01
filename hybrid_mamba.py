@@ -136,8 +136,26 @@ def attention_block(d_model=768):
 
 class BitPlaneHybrid(BitPlaneViT):
     def __init__(self, num_classes, mixer="mamba", insert_after=INSERT_AFTER, planes=8,
-                 plane_init="fold", pretrained=True):
-        super().__init__(num_classes, planes, plane_init, pretrained)
+                 plane_init="fold", pretrained=True, registers=0, patch_kernel=16):
+        super().__init__(num_classes, planes, plane_init, pretrained, patch_kernel)
+        self.n_registers = registers
+        if registers:
+            # Register tokens (Darcet et al. 2023; Mamba-R, Wang et al. 2024): spare tokens for
+            # global computation, so the model stops hijacking background patches for it.
+            # No position embedding; spread evenly through the patches because Mamba reads
+            # tokens in order (Mamba-R), harmless for attention.
+            self.registers = nn.Parameter(torch.randn(1, registers, self.vit.hidden_dim) * 0.02)
+            n_patch = self.vit.encoder.pos_embedding.shape[1] - 1
+            every = n_patch // registers
+            order, r = [0], 0
+            for i in range(n_patch):
+                if r < registers and i == r * every + every // 2:
+                    order.append(1 + r); r += 1
+                order.append(1 + registers + i)
+            order = torch.tensor(order)
+            self.register_buffer("token_order", order, persistent=False)
+            self.register_buffer("patch_index", torch.nonzero(order > registers).flatten(),
+                                 persistent=False)
         make = {"mamba": BiMamba2Block, "attn": attention_block}[mixer]
         layers, self.new_idx = [], []
         for i, blk in enumerate(self.vit.encoder.layers, 1):
@@ -152,13 +170,32 @@ class BitPlaneHybrid(BitPlaneViT):
         """The newly added blocks (for their own learning rate)."""
         return [self.vit.encoder.layers[i] for i in self.new_idx]
 
+    def new_params(self):
+        """Everything not in the pretrained ViT: inserted blocks + registers."""
+        ps = [p for blk in self.inserted() for p in blk.parameters()]
+        return ps + ([self.registers] if self.n_registers else [])
+
+    def features(self, x):
+        if not self.n_registers:
+            return super().features(x)
+        enc = self.vit.encoder
+        x = self.vit._process_input(self.split(x))
+        cls = self.vit.class_token.expand(x.shape[0], -1, -1)
+        x = torch.cat([cls, x], dim=1) + enc.pos_embedding
+        x = torch.cat([x[:, :1], self.registers.expand(x.shape[0], -1, -1), x[:, 1:]], dim=1)
+        x = enc.ln(enc.layers(enc.dropout(x[:, self.token_order])))
+        return x[:, 0]
+
 
 def build_from_ckpt(ck, num_classes=None):
     """Rebuild either a plain bit-plane ViT or a hybrid from a saved checkpoint."""
     n = num_classes or len(ck["class_names"])
     if "mixer" in ck:
-        m = BitPlaneHybrid(n, ck["mixer"], ck["insert_after"], ck["planes"], ck["plane_init"], pretrained=False)
+        m = BitPlaneHybrid(n, ck["mixer"], ck["insert_after"], ck["planes"], ck["plane_init"],
+                           pretrained=False, registers=ck.get("registers", 0),
+                           patch_kernel=ck.get("patch_kernel", 16))
     else:
-        m = BitPlaneViT(n, ck["planes"], ck["plane_init"], pretrained=False)
+        m = BitPlaneViT(n, ck["planes"], ck["plane_init"], pretrained=False,
+                        patch_kernel=ck.get("patch_kernel", 16))
     m.load_state_dict(ck["model_state"])
     return m

@@ -66,7 +66,7 @@ class BitPlaneSplit(nn.Module):
 
 class BitPlaneViT(nn.Module):
     def __init__(self, num_classes: int, planes: int = 8, plane_init: str = "fold",
-                 pretrained: bool = True):
+                 pretrained: bool = True, patch_kernel: int = 16):
         super().__init__()
         self.split = BitPlaneSplit(planes)
         self.vit = vit_b_16(weights=ViT_B_16_Weights.IMAGENET1K_V1 if pretrained else None)
@@ -77,8 +77,28 @@ class BitPlaneViT(nn.Module):
             self._fold_rgb_into_planes(old, new, planes)
         elif plane_init != "random":
             raise ValueError(f"plane_init must be 'fold' or 'random', got {plane_init!r}")
+        if patch_kernel != old.kernel_size[0]:
+            new = self._overlap(new, patch_kernel)
+        self.patch_kernel = patch_kernel
         self.vit.conv_proj = new
         self.vit.heads.head = nn.Linear(self.vit.heads.head.in_features, num_classes)
+
+    @staticmethod
+    @torch.no_grad()
+    def _overlap(conv, k):
+        """Overlapping patch embedding: a k x k kernel at the same stride, padded so the
+        token grid stays 14 x 14. Each token sees (k - stride) / 2 extra pixels on every
+        side. The old 16 x 16 kernel goes in the centre with zeros around it, so at init
+        the model is exactly the non-overlapping one; training decides how much of the
+        neighbouring pixels to use."""
+        s = conv.stride[0]
+        assert k > s and (k - s) % 2 == 0, "kernel must exceed the stride by an even amount"
+        pad = (k - s) // 2
+        new = nn.Conv2d(conv.in_channels, conv.out_channels, k, s, padding=pad)
+        new.weight.zero_()
+        new.weight[:, :, pad:pad + s, pad:pad + s] = conv.weight
+        new.bias.copy_(conv.bias)
+        return new
 
     @staticmethod
     @torch.no_grad()

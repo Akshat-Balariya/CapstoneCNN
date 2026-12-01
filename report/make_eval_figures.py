@@ -405,7 +405,8 @@ def grad_cam(name, index):
     if kind == "map":                                   # (1, C, H, W)
         cam = (g.mean((2, 3), keepdim=True) * a).sum(1)[0]
     else:                                               # (1, 1 + H*W, C), drop CLS
-        a, g = a[:, 1:], g[:, 1:]
+        keep = getattr(model, "patch_index", None)          # skip register tokens if any
+        a, g = (a[:, 1:], g[:, 1:]) if keep is None else (a[:, keep], g[:, keep])
         side = int(a.shape[1] ** 0.5)
         cam = (g.mean(1, keepdim=True) * a).sum(2).reshape(side, side)
     cam = torch.relu(cam).cpu().numpy()
