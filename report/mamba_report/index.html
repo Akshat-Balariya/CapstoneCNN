@@ -1,0 +1,294 @@
+<title>ViT-Mamba Evaluation Report</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: single reading column (~72ch) with full-width figure plates; two model colours carried through every table and chart */
+:root {
+  --bg: #f6f7fb; --surface: #ffffff; --fg: #1b1c2a; --muted: #5d6075; --rule: #dfe1ea;
+  --val: #4a3aa7; --real: #148f63; --qsvm: #b07d0a; --chip: #eceefa;
+  --sans: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12131c; --surface: #1b1c28; --fg: #e9eaf3; --muted: #a3a6bd; --rule: #2e3042;
+  --val: #a99bf0; --real: #4fd6a2; --qsvm: #e6b84a; --chip: #262840; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12131c; --surface: #1b1c28; --fg: #e9eaf3; --muted: #a3a6bd; --rule: #2e3042;
+  --val: #a99bf0; --real: #4fd6a2; --qsvm: #e6b84a; --chip: #262840; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--sans); margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+main { max-width: 1080px; margin: 0 auto; padding-block: 40px 80px; display: grid; gap: 56px }
+.prose { max-width: 72ch }
+h1, h2, h3 { text-wrap: balance; line-height: 1.2; margin: 0 }
+h1 { font-size: clamp(2rem, 4.5vw, 2.9rem); font-weight: 700; letter-spacing: -0.02em }
+h2 { font-size: 1.55rem; font-weight: 650; display: flex; gap: .6em; align-items: baseline }
+h2 .n { font-family: var(--mono); font-size: .85rem; color: var(--muted); font-weight: 500 }
+h3 { font-size: 1.05rem; font-weight: 600 }
+p { margin: 0 }
+section { display: grid; gap: 18px }
+.eyebrow { font-family: var(--mono); font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted) }
+.lead { font-size: 1.1rem; color: var(--muted) }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums }
+.models { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px }
+.model { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 20px; display: grid; gap: 12px; border-top: 4px solid var(--c) }
+.model .name { font-weight: 650; color: var(--c) }
+.model dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; margin: 0; font-size: .94rem }
+.model dt { color: var(--muted) } .model dd { margin: 0; text-align: right }
+.val { --c: var(--val) } .real { --c: var(--real) }
+.tablewrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; min-width: 560px }
+th, td { padding: 8px 12px; text-align: right; border-bottom: 1px solid var(--rule); white-space: nowrap }
+th:first-child, td:first-child { text-align: left; white-space: normal }
+thead th { font-weight: 600; color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .04em }
+tbody tr:last-child td { border-bottom: 0 }
+td.num, th.num { font-family: var(--mono) }
+.best { font-weight: 700 }
+.cv { color: var(--val) } .cr { color: var(--real) }
+figure { margin: 0; display: grid; gap: 8px }
+figure .plate { background: #fff; border-radius: 10px; border: 1px solid var(--rule); padding: 8px; overflow-x: auto }
+figure img { display: block; width: 100%; height: auto }
+figure.wide img { min-width: 760px }
+figcaption { font-size: .88rem; color: var(--muted); max-width: 90ch }
+.note { background: var(--chip); border-radius: 8px; padding: 12px 16px; font-size: .93rem; max-width: 90ch }
+.kpis { display: flex; flex-wrap: wrap; gap: 10px }
+.kpi { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 14px; min-width: 150px }
+.kpi b { display: block; font-family: var(--mono); font-size: 1.25rem }
+.kpi span { font-size: .8rem; color: var(--muted) }
+#umap3d { width: 100%; height: 560px; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: .92rem }
+select { font: inherit; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--rule); background: var(--surface); color: var(--fg) }
+select:focus-visible { outline: 2px solid var(--val); outline-offset: 2px }
+ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px }
+footer { font-size: .85rem; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 20px }
+@media (max-width: 600px) { #umap3d { height: 420px } main { gap: 44px } }
+</style>
+
+<main>
+<header class="prose" style="display:grid;gap:14px">
+  <div class="eyebrow">LeafData plant disease · 12 species · 22 classes · held-out test split, 677 leaves</div>
+  <h1>ViT-Mamba Evaluation Report</h1>
+  <p class="lead">Full evaluation of the two final bit-plane ViT-Mamba models and their 12-qubit QSVM heads:
+  training and test accuracy, ROC, confusion, embeddings before and after classification, cluster-validity
+  (CV) scores, Grad-CAM and localization.</p>
+</header>
+
+<section>
+  <h2><span class="n">00</span>The two models</h2>
+  <p class="prose">Both are the robust bit-plane ViT-B/16 with four bidirectional Mamba-2 blocks after layers 9–12,
+  trained with random backgrounds, a background-consistency penalty and four register tokens, on the top 4 bit
+  planes of each colour channel, with 16-pixel patches taken every 8 pixels (729 tokens). They differ only in
+  how training images are sampled and regularised.</p>
+  <div class="models">
+    <div class="model val">
+      <div class="eyebrow">Best validation score</div>
+      <div class="name">Stride 8, plain sampling</div>
+      <dl class="num">
+        <dt>Validation (clean / random bg)</dt><dd>95.13 / 94.09%</dd>
+        <dt>Test, original photos</dt><dd>95.42%</dd>
+        <dt>Test, real-photo backgrounds</dt><dd>62.48%</dd>
+        <dt>QSVM head, original</dt><dd>94.39%</dd>
+        <dt>Saved epoch</dt><dd>30 of 30</dd>
+      </dl>
+    </div>
+    <div class="model real">
+      <div class="eyebrow">Best real-world score</div>
+      <div class="name">Stride 8, balanced ×2 + dropout 0.1</div>
+      <dl class="num">
+        <dt>Validation (clean / random bg)</dt><dd>95.27 / 93.35%</dd>
+        <dt>Test, original photos</dt><dd>94.68%</dd>
+        <dt>Test, real-photo backgrounds</dt><dd>69.13%</dd>
+        <dt>QSVM head, original</dt><dd>94.53%</dd>
+        <dt>Saved epoch</dt><dd>27 of 30</dd>
+      </dl>
+    </div>
+  </div>
+  <p class="note">"Best validation" is chosen by the same rule used to save checkpoints during training: the mean of
+  clean and random-background validation accuracy. "Real-world" is the test set with each leaf pasted onto unseen
+  real photographs, the hardest condition and the closest to field use.</p>
+</section>
+
+<section>
+  <h2><span class="n">01</span>Training and test</h2>
+  <figure class="wide"><div class="plate"><img src="training_curves.png" alt="Training curves: train and validation accuracy, random-background validation accuracy and training losses per epoch for both models"></div>
+  <figcaption>Per-epoch training curves (vertical lines mark the saved epochs). The best-validation model was still
+  improving at epoch 30; the best real-world model peaked at epoch 27. Both end with a similar train/validation gap
+  of about 3 points: with dropout, the balanced sampler no longer overfits the way it did without it.</figcaption></figure>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Accuracy (22 classes)</th><th class="num cv">Best validation</th><th class="num cr">Best real-world</th></tr></thead>
+    <tbody>
+      <tr><td>Train (clean images)</td><td class="num">98.98%</td><td class="num">99.14%</td></tr>
+      <tr><td>Validation (clean)</td><td class="num">95.13%</td><td class="num best">95.27%</td></tr>
+      <tr><td>Test: original photos</td><td class="num best">95.42%</td><td class="num">94.68%</td></tr>
+      <tr><td>Test: flat dark backdrop</td><td class="num best">95.13%</td><td class="num">94.68%</td></tr>
+      <tr><td>Test: unseen patterned backgrounds</td><td class="num best">94.53%</td><td class="num">92.91%</td></tr>
+      <tr><td>Test: unseen real-photo backgrounds</td><td class="num">62.48%</td><td class="num best">69.13%</td></tr>
+      <tr><td>Test + QSVM: original photos</td><td class="num">94.39%</td><td class="num best">94.53%</td></tr>
+      <tr><td>Test + QSVM: real-photo backgrounds</td><td class="num">59.23%</td><td class="num best">67.80%</td></tr>
+      <tr><td>Species correct (original)</td><td class="num best">99.11%</td><td class="num">98.08%</td></tr>
+      <tr><td>Healthy vs diseased (original)</td><td class="num">96.16%</td><td class="num best">96.31%</td></tr>
+      <tr><td>Diseased leaves missed / false alarms (original)</td><td class="num">16 / 10</td><td class="num">19 / 6</td></tr>
+      <tr><td>Diseased missed / false alarms (real photos)</td><td class="num">6 / 183</td><td class="num best">14 / 129</td></tr>
+    </tbody></table></div>
+  <figure><div class="plate"><img src="train_test_accuracy.png" alt="Bar chart of train, validation and test accuracy per condition for both models"></div>
+  <figcaption>The train–test gap on original photos is about 3.5–4.5 points for both models. On real-photo
+  backgrounds the best real-world model is 6.7 points ahead, and its errors there are mostly healthy leaves
+  wrongly flagged as diseased.</figcaption></figure>
+</section>
+
+<section>
+  <h2><span class="n">02</span>ROC</h2>
+  <div class="kpis">
+    <div class="kpi"><b class="cv">0.9982</b><span>macro AUC, best validation, original</span></div>
+    <div class="kpi"><b class="cr">0.9981</b><span>macro AUC, best real-world, original</span></div>
+    <div class="kpi"><b class="cv">0.9507</b><span>macro AUC, best validation, real photos</span></div>
+    <div class="kpi"><b class="cr">0.9679</b><span>macro AUC, best real-world, real photos</span></div>
+  </div>
+  <figure class="wide"><div class="plate"><img src="roc.png" alt="ROC curves for both models on original and real-photo backgrounds, plus healthy-versus-diseased ROC"></div>
+  <figcaption>One-vs-rest ROC for each of the 22 classes (faint lines), micro and macro averages, the QSVM head's
+  micro average (dashed gold, from its decision scores), and the healthy-versus-diseased ROC using the summed
+  probability of all diseased classes.</figcaption></figure>
+  <div class="tablewrap"><table>
+    <thead><tr><th>AUC</th><th class="num cv">Best val · original</th><th class="num cr">Best real · original</th><th class="num cv">Best val · real photos</th><th class="num cr">Best real · real photos</th></tr></thead>
+    <tbody>
+      <tr><td>Micro average</td><td class="num best">0.9981</td><td class="num">0.9980</td><td class="num">0.9445</td><td class="num best">0.9670</td></tr>
+      <tr><td>Macro average</td><td class="num best">0.9982</td><td class="num">0.9981</td><td class="num">0.9507</td><td class="num best">0.9679</td></tr>
+      <tr><td>QSVM micro average</td><td class="num">0.9939</td><td class="num">0.9939</td><td class="num">0.8509</td><td class="num best">0.9172</td></tr>
+      <tr><td>QSVM macro average</td><td class="num best">0.9955</td><td class="num">0.9934</td><td class="num">0.9289</td><td class="num best">0.9369</td></tr>
+      <tr><td>Healthy vs diseased</td><td class="num best">0.9959</td><td class="num">0.9900</td><td class="num">0.9013</td><td class="num best">0.9247</td></tr>
+      <tr><td>Weakest single class</td><td class="num">0.975 Mango-dis.</td><td class="num best">0.983 Mango-dis.</td><td class="num">0.793 Bael-dis.</td><td class="num best">0.881 Lemon-dis.</td></tr>
+    </tbody></table></div>
+</section>
+
+<section>
+  <h2><span class="n">03</span>Confusion</h2>
+  <figure class="wide"><div class="plate"><img src="confusion.png" alt="Six 22-class confusion matrices: each model on original photos, on real-photo backgrounds and with the QSVM head"></div>
+  <figcaption>22-class confusion matrices (counts; shading is the share of each true class). Rows: best validation,
+  best real-world. Columns: network on original photos, network on real-photo backgrounds, QSVM head on original photos.</figcaption></figure>
+  <ul class="prose">
+    <li>On original photos almost every error is a healthy/diseased mix-up within the right species
+    (Lemon, Jatropha, Jamun, Chinar), never a wrong species, which matches the 98–99% species accuracy.</li>
+    <li>Lemon-diseased is the weakest class for both (66.7% recall); it has only 77 images in the whole dataset.</li>
+    <li>On real-photo backgrounds the best-validation model pulls many leaves into Guava-diseased
+    (29 Guava-healthy, 23 Pomegranate-healthy, 20 Pomegranate-diseased). The best real-world model shows the same
+    pattern far less (10 Pomegranate-healthy), which is where its 6.7-point gain comes from.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">04</span>Embeddings before and after classification</h2>
+  <p class="prose">UMAP projections of the 677 test leaves. "Before" is the raw image (32×32 pixels, standardised);
+  "features" is the 768-dimensional vector the classifier and QSVM receive; "after" is the 22 class
+  probabilities. Drag to rotate the 3D view, scroll to zoom, and hover for the class.</p>
+  <div class="controls">
+    <label for="space">Representation</label>
+    <select id="space"></select>
+  </div>
+  <div id="umap3d" role="img" aria-label="Interactive 3D UMAP of the test leaves"></div>
+  <figure class="wide"><div class="plate"><img src="umap_2d.png" alt="2D UMAP of raw pixels, features and class probabilities for both models"></div>
+  <figcaption>The same projections in 2D. In raw pixels the classes are thoroughly mixed across two loose blobs;
+  in the learned features and the class probabilities, each class collapses into its own tight cluster.</figcaption></figure>
+</section>
+
+<section>
+  <h2><span class="n">05</span>CV score: cluster validity</h2>
+  <p class="prose">Cluster-validity indices of the kind used to judge k-means and similar algorithms, measured on
+  the test leaves in each representation. The first three score how well the true classes form separate clusters;
+  the k-means rows cluster without labels (k = 22) and compare the clusters with the true classes. The last row is a
+  5-fold cross-validated accuracy of a linear classifier, for the other common meaning of "CV".</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Metric</th><th class="num">Raw pixels (before)</th><th class="num cv">Best val · features</th><th class="num cv">Best val · after</th><th class="num cr">Best real · features</th><th class="num cr">Best real · after</th></tr></thead>
+    <tbody>
+      <tr><td>Silhouette, true classes (−1 to 1, higher better)</td><td class="num">−0.069</td><td class="num">0.482</td><td class="num best">0.838</td><td class="num">0.494</td><td class="num">0.829</td></tr>
+      <tr><td>Calinski–Harabasz (higher better)</td><td class="num">34.6</td><td class="num">116.0</td><td class="num best">436.9</td><td class="num">119.1</td><td class="num">369.3</td></tr>
+      <tr><td>Davies–Bouldin (lower better)</td><td class="num">3.617</td><td class="num">0.991</td><td class="num best">0.568</td><td class="num">0.915</td><td class="num">0.610</td></tr>
+      <tr><td>k-means silhouette</td><td class="num">0.074</td><td class="num">0.519</td><td class="num">0.930</td><td class="num">0.541</td><td class="num best">0.937</td></tr>
+      <tr><td>k-means vs classes: ARI</td><td class="num">0.206</td><td class="num">0.920</td><td class="num best">0.921</td><td class="num">0.907</td><td class="num">0.907</td></tr>
+      <tr><td>k-means vs classes: NMI</td><td class="num">0.474</td><td class="num best">0.947</td><td class="num best">0.947</td><td class="num">0.937</td><td class="num">0.934</td></tr>
+      <tr><td>k-means purity</td><td class="num">0.424</td><td class="num best">0.956</td><td class="num">0.954</td><td class="num">0.945</td><td class="num">0.947</td></tr>
+      <tr><td>5-fold cross-validated accuracy</td><td class="num">72.7%</td><td class="num">94.7%</td><td class="num best">95.4%</td><td class="num">94.7%</td><td class="num">94.5%</td></tr>
+    </tbody></table></div>
+  <figure class="wide"><div class="plate"><img src="cluster_validity.png" alt="Bar charts of each cluster-validity metric across the five representations"></div>
+  <figcaption>Raw pixels have no usable cluster structure (negative silhouette). The learned features are
+  well separated, and k-means alone recovers the 22 classes with about 95% purity, without labels.</figcaption></figure>
+</section>
+
+<section>
+  <h2><span class="n">06</span>Grad-CAM</h2>
+  <figure class="wide"><div class="plate"><img src="gradcam_examples.png" alt="Grad-CAM and Chefer relevance maps for six diseased leaves, on the original and a real-photo background, for both models"></div>
+  <figcaption>Six diseased leaves, each on its original backdrop and on an unseen real-photo background. For each
+  model: Grad-CAM (taken at the input of the last block) and Chefer et al. relevance, which follows the token
+  mixing through every layer, including the Mamba blocks through their hidden-attention matrices.</figcaption></figure>
+  <p class="note">Grad-CAM is reported as requested, but section 07 shows it is a weak explanation for these models:
+  blurring the patches it ranks highest lowers the prediction only a little more than blurring random patches
+  (deletion AUC 0.58–0.61 vs 0.68–0.73 for random). Chefer relevance halves that (0.31–0.33): it is the faithful
+  map, and it lands on the lesions themselves.</p>
+</section>
+
+<section>
+  <h2><span class="n">07</span>Localization</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Measure</th><th class="num cv">Best val · Grad-CAM</th><th class="num cv">Best val · Chefer</th><th class="num cr">Best real · Grad-CAM</th><th class="num cr">Best real · Chefer</th></tr></thead>
+    <tbody>
+      <tr><td>Heat inside the leaf, original (leaf = 19.8% of image)</td><td class="num">37.1%</td><td class="num">64.1%</td><td class="num">44.3%</td><td class="num best">64.7%</td></tr>
+      <tr><td>Pointing game: peak on the leaf, original</td><td class="num">40.9%</td><td class="num best">98.2%</td><td class="num">52.1%</td><td class="num">91.8%</td></tr>
+      <tr><td>IoU of hottest region with the leaf, original</td><td class="num">0.231</td><td class="num">0.582</td><td class="num">0.231</td><td class="num best">0.610</td></tr>
+      <tr><td>Heat inside the leaf, real photos (leaf = 25.4%)</td><td class="num">35.3%</td><td class="num">45.9%</td><td class="num">34.6%</td><td class="num best">49.2%</td></tr>
+      <tr><td>Pointing game, real photos</td><td class="num">39.9%</td><td class="num">79.4%</td><td class="num">36.9%</td><td class="num best">82.4%</td></tr>
+      <tr><td>IoU, real photos</td><td class="num">0.223</td><td class="num">0.341</td><td class="num">0.205</td><td class="num best">0.366</td></tr>
+      <tr><td>Deletion AUC, lower = more faithful (random order: 0.725 / 0.678)</td><td class="num">0.610</td><td class="num">0.334</td><td class="num">0.575</td><td class="num best">0.305</td></tr>
+    </tbody></table></div>
+  <figure class="wide"><div class="plate"><img src="localization.png" alt="Bar charts of heat inside the leaf and pointing game, and deletion curves"></div>
+  <figcaption>Grad-CAM statistics use all 677 test leaves; Chefer uses every 4th (170 leaves) and the deletion test
+  every 6th (113), because Chefer relevance at 729 tokens is slow on the laptop GPU. Leaf masks come from Segment
+  Anything; on real-photo backgrounds, the mask used to paste the leaf.</figcaption></figure>
+  <ul class="prose">
+    <li>Under the faithful method both models look at the leaf: the peak is on the leaf for 92–98% of original
+    photos and about 80% of real-photo ones, against a 20–25% chance level.</li>
+    <li>The best real-world model keeps more of its attention on the leaf when the background is a real photograph
+    (49.2% vs 45.9% of the heat, 82.4% vs 79.4% pointing game), consistent with its higher real-world accuracy.</li>
+  </ul>
+</section>
+
+<footer class="prose">
+  Generated by <span class="num">report/mamba_report.py</span>. Test split: 677 leaves, stratified, seed 42, never used
+  in training. Real-photo, patterned and flat backgrounds come from <span class="num">train_cvt_bgrand.test_conditions()</span>;
+  real photographs were never seen in training. CvT-13 is excluded from this report.
+</footer>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
+<script>
+(async function () {
+  const box = document.getElementById("umap3d"), sel = document.getElementById("space");
+  let d;
+  try { d = await (await fetch("data.json")).json(); }
+  catch (e) { box.textContent = "The 3D view could not load its data."; return; }
+  if (!window.Plotly) { box.textContent = "The 3D view could not load its plotting library."; return; }
+  const tab20 = ["#1f77b4","#aec7e8","#ff7f0e","#ffbb78","#2ca02c","#98df8a","#d62728","#ff9896","#9467bd","#c5b0d5",
+                 "#8c564b","#c49c94","#e377c2","#f7b6d2","#7f7f7f","#c7c7c7","#bcbd22","#dbdb8d","#17becf","#9edae5","#393b79","#637939"];
+  const names = Object.keys(d.umap3d), y = d.umap_labels, classes = d.classes;
+  names.forEach(n => { const o = document.createElement("option"); o.value = n; o.textContent = n; sel.appendChild(o); });
+  sel.value = names.find(n => n.includes("Best real-world: features")) || names[0];
+  const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  function draw() {
+    const pts = d.umap3d[sel.value];
+    const traces = classes.map((c, k) => {
+      const idx = y.map((v, i) => v === k ? i : -1).filter(i => i >= 0);
+      return { type: "scatter3d", mode: "markers", name: c, x: idx.map(i => pts[i][0]), y: idx.map(i => pts[i][1]),
+        z: idx.map(i => pts[i][2]), hovertemplate: c + "<extra></extra>",
+        marker: { size: 3, color: tab20[k % tab20.length], symbol: c.includes("healthy") ? "circle" : "diamond" } };
+    });
+    const fg = css("--fg"), rule = css("--rule"), surf = css("--surface");
+    const axis = { showticklabels: false, title: "", gridcolor: rule, zerolinecolor: rule, backgroundcolor: surf, showbackground: true };
+    Plotly.react(box, traces, {
+      paper_bgcolor: surf, font: { family: "Instrument Sans, sans-serif", color: fg, size: 11 },
+      margin: { l: 0, r: 0, t: 10, b: 0 }, legend: { itemsizing: "constant", font: { size: 10 } },
+      scene: { xaxis: axis, yaxis: axis, zaxis: axis }
+    }, { responsive: true, displaylogo: false });
+  }
+  sel.addEventListener("change", draw);
+  draw();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+})();
+</script>

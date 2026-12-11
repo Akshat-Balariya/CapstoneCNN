@@ -3,6 +3,10 @@
     python report/robust_compare.py               # solutions 1+2+3: original vs robust
     python report/robust_compare.py --set planes  # solution 4: robust vs robust 4-bit
     python report/robust_compare.py --set overlap # 4-bit vs 4-bit with overlapping 24 px patches
+    python report/robust_compare.py --set stride8 # 4-bit vs 4-bit with stride-8 patches (729 tokens)
+    python report/robust_compare.py --set sampler # stride 8 vs stride 8 + balanced, repeated sampling
+    python report/robust_compare.py --set balpow  # balanced x2: power 1 vs power 0.5
+    python report/robust_compare.py --set dropout # balanced x2: without vs with dropout 0.1
 
 On the 677 test images (224-px bg-rand cache):
   accuracy   clean, the train_cvt_bgrand.py background conditions (flat dark, unseen
@@ -39,7 +43,7 @@ from train_cvt_bgrand import CACHE, test_conditions
 
 OUT = ROOT / "report" / "figures_eval"
 ap = argparse.ArgumentParser()
-ap.add_argument("--set", default="robust", choices=["robust", "planes", "overlap"])
+ap.add_argument("--set", default="robust", choices=["robust", "planes", "overlap", "stride8", "sampler", "balpow", "dropout"])
 SET = ap.parse_args().set
 if SET == "robust":
     PAIRS = [("ViT-Mamba", "ViT-Mamba robust"), ("ViT + attn blocks", "ViT + attn robust")]
@@ -47,6 +51,28 @@ if SET == "robust":
     SUFFIX, METHOD = "", "gradcam"
     TITLE = "Original vs background-robust hybrids (random backgrounds + consistency penalty + registers)"
     CAM_TITLE = "Grad-CAM before / after solutions 1+2+3"
+elif SET in ("balpow", "dropout"):
+    other = {"balpow": "ViT-Mamba robust 4-bit stride 8 balanced 0.5",
+             "dropout": "ViT-Mamba robust 4-bit stride 8 balanced + dropout"}[SET]
+    PAIRS = [("ViT-Mamba robust 4-bit stride 8 balanced", other)]
+    REFS = ["ViT-Mamba robust 4-bit stride 8", "CvT-13 bg-rand"]     # plain stride 8 = no sampler
+    SUFFIX, METHOD = f"_{SET}", "chefer"
+    TITLE = {"balpow": "ViT-Mamba stride 8, balanced x2: full (1/count) vs part-way (1/sqrt(count)) balancing",
+             "dropout": "ViT-Mamba stride 8, balanced x2: without vs with dropout 0.1"}[SET]
+    CAM_TITLE = f"Chefer et al. relevance: {SET} comparison (CvT-13: Grad-CAM)"
+elif SET == "sampler":
+    PAIRS = [("ViT-Mamba robust 4-bit stride 8", "ViT-Mamba robust 4-bit stride 8 balanced")]
+    REFS = ["ViT-Mamba", "CvT-13 bg-rand"]
+    SUFFIX, METHOD = "_sampler", "chefer"
+    TITLE = "ViT-Mamba stride 8: plain shuffle vs class-balanced sampling, 2 draws per leaf per epoch"
+    CAM_TITLE = "Chefer et al. relevance: plain vs balanced sampling (CvT-13: Grad-CAM)"
+elif SET == "stride8":
+    # ViT-Mamba only from here on (the professor's model); the attn control is not compared
+    PAIRS = [("ViT-Mamba robust 4-bit", "ViT-Mamba robust 4-bit stride 8")]
+    REFS = ["ViT-Mamba", "CvT-13 bg-rand"]
+    SUFFIX, METHOD = "_stride8", "chefer"
+    TITLE = "4-bit robust hybrids: 196 patches (stride 16) vs 729 overlapping patches (stride 8)"
+    CAM_TITLE = "Chefer et al. relevance: stride 16 vs stride 8 (CvT-13: Grad-CAM)"
 elif SET == "overlap":
     PAIRS = [("ViT-Mamba robust 4-bit", "ViT-Mamba robust 4-bit overlap"),
              ("ViT + attn robust 4-bit", "ViT + attn robust 4-bit overlap")]
@@ -61,7 +87,8 @@ else:
     TITLE = "Robust hybrids: all 8 bit planes vs only the top 4 (solution 4)"
     CAM_TITLE = "Chefer et al. relevance: 8 vs 4 bit planes (CvT-13: Grad-CAM)"
 NETS = [n for pair in PAIRS for n in pair] + REFS
-QS = {q: base for q, (base, _) in Z.QSVMS.items() if base in NETS[:4]}
+NP = 2 * len(PAIRS)                      # the compared models (refs come after them in NETS)
+QS = {q: base for q, (base, _) in Z.QSVMS.items() if base in NETS[:NP]}
 
 y = np.load(CACHE / "test_labels.npy")
 images = np.load(CACHE / "test_images.npy")
@@ -98,7 +125,7 @@ for name in NETS:
 cam_stats, cams = {}, {}
 show = [int(np.flatnonzero(y == Z.class_names.index(f"{sp}___diseased"))[0])
         for sp in ("Pomegranate", "Mango", "Guava", "Lemon", "Jamun", "Arjun")]
-for name in NETS[:4] + ["CvT-13 bg-rand"]:
+for name in dict.fromkeys(NETS[:NP] + ["CvT-13 bg-rand"]):
     inside, peak = [], []
     for k, (img, m) in enumerate(zip(images, sam_masks)):
         _, _, cam = Z.run_network(name, Image.fromarray(img), METHOD)
@@ -142,7 +169,7 @@ ax.legend(frameon=False, ncol=5, fontsize=8.5, loc="upper right")
 ax.grid(axis="y", alpha=0.3)
 fig.savefig(OUT / f"robust_compare{SUFFIX}.png", dpi=200, bbox_inches="tight")
 
-cam_models = NETS[:4] + ["CvT-13 bg-rand"]
+cam_models = list(dict.fromkeys(NETS[:NP] + ["CvT-13 bg-rand"]))
 fig, axes = plt.subplots(len(show), len(cam_models) + 1, figsize=(2.5 * (len(cam_models) + 1), 15.5))
 for r, k in enumerate(show):
     axes[r, 0].imshow(images[k]); axes[r, 0].set_title(Z.SHORT[y[k]], fontsize=10)

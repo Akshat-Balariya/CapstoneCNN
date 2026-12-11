@@ -1,0 +1,120 @@
+{
+  "class_acc": {
+    "ViT-Mamba robust 4-bit stride 8": {
+      "original": 0.9542097488921714,
+      "flat dark (seen style)": 0.9512555391432792,
+      "patterns (unseen)": 0.9453471196454948,
+      "real photos (unseen)": 0.6248153618906942,
+      "backdrop sample only": 0.0930576070901034,
+      "SAM removed (sol 5)": 0.948301329394387
+    },
+    "ViT-Mamba robust 4-bit stride 8 + QSVM": {
+      "original": 0.9438700147710487,
+      "flat dark (seen style)": 0.9379615952732644,
+      "patterns (unseen)": 0.9350073855243722,
+      "real photos (unseen)": 0.5923190546528804,
+      "backdrop sample only": 0.03249630723781388,
+      "SAM removed (sol 5)": 0.9379615952732644
+    },
+    "ViT-Mamba robust 4-bit stride 8 balanced": {
+      "original": 0.9453471196454948,
+      "flat dark (seen style)": 0.9409158050221565,
+      "patterns (unseen)": 0.930576070901034,
+      "real photos (unseen)": 0.4844903988183161,
+      "backdrop sample only": 0.0915805022156573,
+      "SAM removed (sol 5)": 0.9409158050221565
+    },
+    "ViT-Mamba robust 4-bit stride 8 balanced + QSVM": {
+      "original": 0.9320531757754801,
+      "flat dark (seen style)": 0.9320531757754801,
+      "patterns (unseen)": 0.912850812407681,
+      "real photos (unseen)": 0.44756277695716395,
+      "backdrop sample only": 0.056129985228951254,
+      "SAM removed (sol 5)": 0.9202363367799113
+    },
+    "ViT-Mamba": {
+      "original": 0.9542097488921714,
+      "flat dark (seen style)": 0.6100443131462334,
+      "patterns (unseen)": 0.14771048744460857,
+      "real photos (unseen)": 0.10044313146233383,
+      "backdrop sample only": 0.0620384047267356,
+      "SAM removed (sol 5)": 0.5553914327917282
+    },
+    "CvT-13 bg-rand": {
+      "original": 0.9630723781388478,
+      "flat dark (seen style)": 0.9542097488921714,
+      "patterns (unseen)": 0.9497784342688331,
+      "real photos (unseen)": 0.930576070901034,
+      "backdrop sample only": 0.060561299852289516,
+      "SAM removed (sol 5)": 0.9556868537666174
+    }
+  },
+  "heatmap_method": "chefer",
+  "gradcam": {
+    "ViT-Mamba robust 4-bit stride 8": {
+      "heat_inside_leaf": 0.63739435849615,
+      "peak_on_leaf": 0.9630723781388478,
+      "leaf_area": 0.1981552851245742
+    },
+    "ViT-Mamba robust 4-bit stride 8 balanced": {
+      "heat_inside_leaf": 0.6611689344389664,
+      "peak_on_leaf": 0.9497784342688331,
+      "leaf_area": 0.1981552851245742
+    },
+    "CvT-13 bg-rand": {
+      "heat_inside_leaf": 0.6300163334394194,
+      "peak_on_leaf": 0.827178729689808,
+      "leaf_area": 0.1981552851245742
+    }
+  },
+  "mcnemar": [
+    {
+      "a": "ViT-Mamba robust 4-bit stride 8",
+      "b": "ViT-Mamba robust 4-bit stride 8 balanced",
+      "condition": "original",
+      "a_only_right": 15,
+      "b_only_right": 9,
+      "p": 0.30745625495910645
+    },
+    {
+      "a": "ViT-Mamba robust 4-bit stride 8",
+      "b": "ViT-Mamba robust 4-bit stride 8 balanced",
+      "condition": "real photos (unseen)",
+      "a_only_right": 110,
+      "b_only_right": 15,
+      "p": 4.919475646459963e-19
+    },
+    {
+      "a": "ViT-Mamba robust 4-bit stride 8",
+      "b": "ViT-Mamba robust 4-bit stride 8 balanced",
+      "condition": "SAM removed (sol 5)",
+      "a_only_right": 16,
+      "b_only_right": 11,
+      "p": 0.44206833839416504
+    },
+    {
+      "a": "ViT-Mamba robust 4-bit stride 8 + QSVM",
+      "b": "ViT-Mamba robust 4-bit stride 8 balanced + QSVM",
+      "condition": "original",
+      "a_only_right": 23,
+      "b_only_right": 15,
+      "p": 0.2558750795433298
+    },
+    {
+      "a": "ViT-Mamba robust 4-bit stride 8 + QSVM",
+      "b": "ViT-Mamba robust 4-bit stride 8 balanced + QSVM",
+      "condition": "real photos (unseen)",
+      "a_only_right": 120,
+      "b_only_right": 22,
+      "p": 1.5677310787896847e-17
+    },
+    {
+      "a": "ViT-Mamba robust 4-bit stride 8 + QSVM",
+      "b": "ViT-Mamba robust 4-bit stride 8 balanced + QSVM",
+      "condition": "SAM removed (sol 5)",
+      "a_only_right": 26,
+      "b_only_right": 14,
+      "p": 0.0806904677519924
+    }
+  ]
+}

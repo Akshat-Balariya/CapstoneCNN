@@ -1,0 +1,210 @@
+{
+  "class_acc": {
+    "ViT-Mamba robust 4-bit": {
+      "original": 0.9350073855243722,
+      "flat dark (seen style)": 0.9335302806499262,
+      "patterns (unseen)": 0.912850812407681,
+      "real photos (unseen)": 0.6277695716395865,
+      "backdrop sample only": 0.08714918759231906,
+      "SAM removed (sol 5)": 0.9320531757754801
+    },
+    "ViT-Mamba robust 4-bit + QSVM": {
+      "original": 0.9187592319054653,
+      "flat dark (seen style)": 0.9276218611521418,
+      "patterns (unseen)": 0.8951255539143279,
+      "real photos (unseen)": 0.6144756277695717,
+      "backdrop sample only": 0.056129985228951254,
+      "SAM removed (sol 5)": 0.914327917282127
+    },
+    "ViT-Mamba robust 4-bit overlap": {
+      "original": 0.8980797636632201,
+      "flat dark (seen style)": 0.9025110782865583,
+      "patterns (unseen)": 0.8596750369276218,
+      "real photos (unseen)": 0.6454948301329394,
+      "backdrop sample only": 0.09010339734121123,
+      "SAM removed (sol 5)": 0.8936484490398818
+    },
+    "ViT-Mamba robust 4-bit overlap + QSVM": {
+      "original": 0.8833087149187593,
+      "flat dark (seen style)": 0.8862629246676514,
+      "patterns (unseen)": 0.8419497784342689,
+      "real photos (unseen)": 0.6366322008862629,
+      "backdrop sample only": 0.08419497784342689,
+      "SAM removed (sol 5)": 0.8847858197932054
+    },
+    "ViT + attn robust 4-bit": {
+      "original": 0.9394387001477105,
+      "flat dark (seen style)": 0.9320531757754801,
+      "patterns (unseen)": 0.896602658788774,
+      "real photos (unseen)": 0.6011816838995568,
+      "backdrop sample only": 0.07533234859675036,
+      "SAM removed (sol 5)": 0.9290989660265879
+    },
+    "ViT + attn robust 4-bit + QSVM": {
+      "original": 0.930576070901034,
+      "flat dark (seen style)": 0.9276218611521418,
+      "patterns (unseen)": 0.8921713441654358,
+      "real photos (unseen)": 0.5952732644017725,
+      "backdrop sample only": 0.06351550960118169,
+      "SAM removed (sol 5)": 0.9246676514032496
+    },
+    "ViT + attn robust 4-bit overlap": {
+      "original": 0.8862629246676514,
+      "flat dark (seen style)": 0.8818316100443131,
+      "patterns (unseen)": 0.8508124076809453,
+      "real photos (unseen)": 0.6868537666174298,
+      "backdrop sample only": 0.06794682422451995,
+      "SAM removed (sol 5)": 0.8833087149187593
+    },
+    "ViT + attn robust 4-bit overlap + QSVM": {
+      "original": 0.8685376661742984,
+      "flat dark (seen style)": 0.8833087149187593,
+      "patterns (unseen)": 0.8316100443131462,
+      "real photos (unseen)": 0.6676514032496307,
+      "backdrop sample only": 0.10635155096011817,
+      "SAM removed (sol 5)": 0.8641063515509602
+    },
+    "Bit-plane ViT bg-rand": {
+      "original": 0.9187592319054653,
+      "flat dark (seen style)": 0.8700147710487445,
+      "patterns (unseen)": 0.8759231905465288,
+      "real photos (unseen)": 0.465288035450517,
+      "backdrop sample only": 0.06942392909896603,
+      "SAM removed (sol 5)": 0.8744460856720827
+    },
+    "CvT-13 bg-rand": {
+      "original": 0.9630723781388478,
+      "flat dark (seen style)": 0.9542097488921714,
+      "patterns (unseen)": 0.9497784342688331,
+      "real photos (unseen)": 0.930576070901034,
+      "backdrop sample only": 0.060561299852289516,
+      "SAM removed (sol 5)": 0.9556868537666174
+    }
+  },
+  "heatmap_method": "chefer",
+  "gradcam": {
+    "ViT-Mamba robust 4-bit": {
+      "heat_inside_leaf": 0.6372687824268549,
+      "peak_on_leaf": 0.9704579025110783,
+      "leaf_area": 0.1981552851245742
+    },
+    "ViT-Mamba robust 4-bit overlap": {
+      "heat_inside_leaf": 0.6715971226398139,
+      "peak_on_leaf": 0.982274741506647,
+      "leaf_area": 0.1981552851245742
+    },
+    "ViT + attn robust 4-bit": {
+      "heat_inside_leaf": 0.6348713577547533,
+      "peak_on_leaf": 0.9630723781388478,
+      "leaf_area": 0.1981552851245742
+    },
+    "ViT + attn robust 4-bit overlap": {
+      "heat_inside_leaf": 0.6849373855533153,
+      "peak_on_leaf": 0.9911373707533235,
+      "leaf_area": 0.1981552851245742
+    },
+    "CvT-13 bg-rand": {
+      "heat_inside_leaf": 0.6300161705559565,
+      "peak_on_leaf": 0.827178729689808,
+      "leaf_area": 0.1981552851245742
+    }
+  },
+  "mcnemar": [
+    {
+      "a": "ViT-Mamba robust 4-bit",
+      "b": "ViT-Mamba robust 4-bit overlap",
+      "condition": "original",
+      "a_only_right": 38,
+      "b_only_right": 13,
+      "p": 0.0006210434562277101
+    },
+    {
+      "a": "ViT-Mamba robust 4-bit",
+      "b": "ViT-Mamba robust 4-bit overlap",
+      "condition": "real photos (unseen)",
+      "a_only_right": 59,
+      "b_only_right": 71,
+      "p": 0.3346877587369278
+    },
+    {
+      "a": "ViT-Mamba robust 4-bit",
+      "b": "ViT-Mamba robust 4-bit overlap",
+      "condition": "SAM removed (sol 5)",
+      "a_only_right": 40,
+      "b_only_right": 14,
+      "p": 0.0005354355028570623
+    },
+    {
+      "a": "ViT-Mamba robust 4-bit + QSVM",
+      "b": "ViT-Mamba robust 4-bit overlap + QSVM",
+      "condition": "original",
+      "a_only_right": 36,
+      "b_only_right": 12,
+      "p": 0.0007172696733945827
+    },
+    {
+      "a": "ViT-Mamba robust 4-bit + QSVM",
+      "b": "ViT-Mamba robust 4-bit overlap + QSVM",
+      "condition": "real photos (unseen)",
+      "a_only_right": 73,
+      "b_only_right": 88,
+      "p": 0.2698211520923404
+    },
+    {
+      "a": "ViT-Mamba robust 4-bit + QSVM",
+      "b": "ViT-Mamba robust 4-bit overlap + QSVM",
+      "condition": "SAM removed (sol 5)",
+      "a_only_right": 37,
+      "b_only_right": 17,
+      "p": 0.009073340339587177
+    },
+    {
+      "a": "ViT + attn robust 4-bit",
+      "b": "ViT + attn robust 4-bit overlap",
+      "condition": "original",
+      "a_only_right": 45,
+      "b_only_right": 9,
+      "p": 7.288430776686283e-07
+    },
+    {
+      "a": "ViT + attn robust 4-bit",
+      "b": "ViT + attn robust 4-bit overlap",
+      "condition": "real photos (unseen)",
+      "a_only_right": 45,
+      "b_only_right": 103,
+      "p": 2.096878096362006e-06
+    },
+    {
+      "a": "ViT + attn robust 4-bit",
+      "b": "ViT + attn robust 4-bit overlap",
+      "condition": "SAM removed (sol 5)",
+      "a_only_right": 43,
+      "b_only_right": 12,
+      "p": 3.3053764732060564e-05
+    },
+    {
+      "a": "ViT + attn robust 4-bit + QSVM",
+      "b": "ViT + attn robust 4-bit overlap + QSVM",
+      "condition": "original",
+      "a_only_right": 56,
+      "b_only_right": 14,
+      "p": 4.3028401315359276e-07
+    },
+    {
+      "a": "ViT + attn robust 4-bit + QSVM",
+      "b": "ViT + attn robust 4-bit overlap + QSVM",
+      "condition": "real photos (unseen)",
+      "a_only_right": 61,
+      "b_only_right": 110,
+      "p": 0.00022108069170281286
+    },
+    {
+      "a": "ViT + attn robust 4-bit + QSVM",
+      "b": "ViT + attn robust 4-bit overlap + QSVM",
+      "condition": "SAM removed (sol 5)",
+      "a_only_right": 60,
+      "b_only_right": 19,
+      "p": 4.194042408924102e-06
+    }
+  ]
+}

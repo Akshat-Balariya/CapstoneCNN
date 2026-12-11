@@ -32,7 +32,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from torch.utils.data import DataLoader, Dataset
+from torch.utils.data import DataLoader, Dataset, RandomSampler, WeightedRandomSampler
 from torchvision import tv_tensors
 from torchvision.transforms import v2
 
@@ -83,6 +83,25 @@ class PairSet(Dataset):
         return a.as_subclass(torch.Tensor), b.as_subclass(torch.Tensor), int(self.labels[i])
 
 
+def train_sampler(labels, balanced, power, repeats):
+    """None (plain shuffle, one pass per epoch) or a sampler drawing repeats x N leaves per epoch.
+
+    repeats > 1   every leaf is drawn about `repeats` times per epoch; each draw gets its own
+                  random background, crop, flip, rotation and jitter, so the copies differ
+                  (repeated augmentation, Hoffer et al. 2020; DeiT uses 3)
+    balanced      draw probability per leaf ~ 1 / count(class)^power, so every class is seen
+                  about equally often (power 1) or part-way (power 0.5); with replacement
+    """
+    n = len(labels) * repeats
+    if balanced:
+        counts = np.bincount(labels)
+        w = 1.0 / counts[labels].astype(np.float64) ** power
+        return WeightedRandomSampler(torch.as_tensor(w), num_samples=n, replacement=True)
+    if repeats > 1:
+        return RandomSampler(range(len(labels)), num_samples=n)     # repeats full permutations
+    return None
+
+
 class CachedSet(Dataset):
     """Evaluation: cached 224-px images as uint8 CHW, optionally on fixed random backgrounds."""
 
@@ -119,6 +138,22 @@ def main():
                     help="solution 4: keep only the top N bit planes per channel (8 = all)")
     ap.add_argument("--patch-kernel", type=int, default=16,
                     help="patch-embedding kernel at stride 16; > 16 makes neighbouring patches overlap")
+    ap.add_argument("--patch-stride", type=int, default=16,
+                    help="< 16: more, overlapping patches (8 -> 27 x 27 = 729 tokens; needs a big GPU)")
+    ap.add_argument("--no-grad-ckpt", action="store_true",
+                    help="keep Mamba activations instead of recomputing them (faster, needs memory)")
+    ap.add_argument("--accum", type=int, default=1,
+                    help="gradient accumulation: optimizer step every N batches of --pairs leaves")
+    ap.add_argument("--workers", type=int, default=6, help="DataLoader workers")
+    ap.add_argument("--eval-batch", type=int, default=32)
+    ap.add_argument("--balanced", action="store_true",
+                    help="class-balanced sampling: rare classes drawn as often as common ones")
+    ap.add_argument("--balance-power", type=float, default=1.0,
+                    help="with --balanced: weight ~ 1/count^power (1 = fully balanced, 0.5 = part-way)")
+    ap.add_argument("--repeats", type=int, default=1,
+                    help="draws per leaf per epoch, each differently augmented (1 = one pass)")
+    ap.add_argument("--dropout", type=float, default=0.0,
+                    help="dropout rate (embedding, ViT MLPs/attention output, Mamba outputs, head)")
     ap.add_argument("--max-steps", type=int, default=0, help="smoke test: stop each epoch early")
     a = ap.parse_args()
 
@@ -127,16 +162,27 @@ def main():
     torch.backends.cudnn.allow_tf32 = True
     device, amp = torch.device("cuda"), torch.bfloat16
     stem = (f"bitplane_vit_{a.mixer}_robust" + ("" if a.planes == 8 else f"_p{a.planes}")
-            + ("" if a.patch_kernel == 16 else f"_k{a.patch_kernel}"))
+            + ("" if a.patch_kernel == 16 else f"_k{a.patch_kernel}")
+            + ("" if a.patch_stride == 16 else f"_s{a.patch_stride}")
+            + ("" if not a.balanced else "_bal" if a.balance_power == 1 else f"_bal{a.balance_power:g}")
+            + ("" if a.repeats == 1 else f"_r{a.repeats}")
+            + ("" if not a.dropout else f"_do{a.dropout:g}"))
     _, class_names, _ = split()
 
-    train_loader = DataLoader(PairSet(), batch_size=a.pairs, shuffle=True, drop_last=True,
-                              num_workers=6, pin_memory=True, persistent_workers=True)
-    plain = {k: DataLoader(CachedSet(k), batch_size=32) for k in ("train", "val", "test")}
-    val_random = DataLoader(CachedSet("val", random_bg=True), batch_size=32)
+    pairs = PairSet()
+    sampler = train_sampler(pairs.labels, a.balanced, a.balance_power, a.repeats)
+    train_loader = DataLoader(pairs, batch_size=a.pairs, shuffle=sampler is None, sampler=sampler,
+                              drop_last=True, num_workers=a.workers, pin_memory=True,
+                              persistent_workers=a.workers > 0)
+    plain = {k: DataLoader(CachedSet(k), batch_size=a.eval_batch) for k in ("train", "val", "test")}
+    val_random = DataLoader(CachedSet("val", random_bg=True), batch_size=a.eval_batch)
 
     model = BitPlaneHybrid(len(class_names), a.mixer, planes=a.planes, registers=a.registers,
-                           patch_kernel=a.patch_kernel).to(device)
+                           patch_kernel=a.patch_kernel, patch_stride=a.patch_stride).to(device)
+    for blk in model.inserted():
+        if hasattr(blk, "grad_ckpt"):
+            blk.grad_ckpt = not a.no_grad_ckpt
+    n_drop = model.set_dropout(a.dropout) if a.dropout else 0
     embed = list(model.vit.conv_proj.parameters())
     new = model.new_params()
     special = {id(p) for p in embed + model.head_params() + new}
@@ -150,11 +196,16 @@ def main():
                "lr": a.lr_new, "weight_decay": 0.0}]
     n_total = sum(p.numel() for p in model.parameters())
     print(f"{stem}: {a.mixer} after ViT layers {INSERT_AFTER}, {a.registers} registers, "
-          f"top {a.planes} bit planes, {a.patch_kernel}px patches at stride 16 | "
+          f"top {a.planes} bit planes, {a.patch_kernel}px patches at stride {a.patch_stride} "
+          f"({model.vit.encoder.pos_embedding.shape[1] - 1} tokens), grad ckpt "
+          f"{'off' if a.no_grad_ckpt else 'on'}, accum {a.accum}, sampling "
+          f"{'balanced^' + format(a.balance_power, 'g') if a.balanced else 'shuffle'} x{a.repeats} "
+          f"({len(train_loader)} steps/epoch), dropout {a.dropout:g}"
+          f"{f' in {n_drop} layers' if n_drop else ''} | "
           f"{n_total/1e6:.1f}M params | {a.pairs} leaves x 2 views per step, lambda {a.lam}", flush=True)
 
     opt = torch.optim.AdamW(groups)
-    steps = a.max_steps or len(train_loader)
+    steps = (a.max_steps or len(train_loader)) // a.accum        # optimizer steps per epoch
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=[g["lr"] for g in groups],
                                                 epochs=a.epochs, steps_per_epoch=steps, pct_start=0.25)
     criterion = nn.CrossEntropyLoss(label_smoothing=0.1)
@@ -166,8 +217,9 @@ def main():
         t0 = time.time()
         model.train()
         tot_ce = tot_kl = ok = seen = 0
+        opt.zero_grad(set_to_none=True)
         for step, (xa, xb, y) in enumerate(train_loader):
-            if step == steps:
+            if step == steps * a.accum:
                 break
             x = torch.cat([xa, xb]).to(device, non_blocking=True)
             y = y.to(device, non_blocking=True)
@@ -176,11 +228,12 @@ def main():
             la, lb = logits.float().chunk(2)
             ce = 0.5 * (criterion(la, y) + criterion(lb, y))
             kl = sym_kl(la, lb)
-            loss = ce + a.lam * kl
-            opt.zero_grad(set_to_none=True)
+            loss = (ce + a.lam * kl) / a.accum
             loss.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-            opt.step(); sched.step()
+            if (step + 1) % a.accum == 0:
+                torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+                opt.step(); sched.step()
+                opt.zero_grad(set_to_none=True)
             n = len(y)
             tot_ce += ce.item() * n; tot_kl += kl.item() * n; seen += n
             ok += int((la.argmax(1) == y).sum())
@@ -193,7 +246,7 @@ def main():
             best, best_epoch, flag = (vc + vr) / 2, epoch, "  <- best, saved"
             torch.save({"model_state": model.state_dict(), "class_names": class_names,
                         "planes": a.planes, "plane_init": "fold", "mixer": a.mixer,
-                        "patch_kernel": a.patch_kernel,
+                        "patch_kernel": a.patch_kernel, "patch_stride": a.patch_stride,
                         "insert_after": list(INSERT_AFTER), "registers": a.registers, "img_size": 224,
                         "val_acc": vc, "val_random_bg_acc": vr, "epoch": epoch, "seed": SEED}, ckpt)
         print(f"epoch {epoch:2d}/{a.epochs}  ce {tot_ce/seen:.4f}  kl {tot_kl/seen:.4f}  "
@@ -230,8 +283,11 @@ def main():
     (MODELS / f"{stem}_results.json").write_text(json.dumps({
         "arch": f"bitplane_vit_b_16 + {a.mixer} blocks + {a.registers} registers",
         "recipe": {"masks": MASKS, "random_backgrounds_p": P_REPLACE, "flat_view_b_p": P_FLAT,
-                   "consistency_lambda": a.lam, "pairs_per_step": a.pairs, "lr_new": a.lr_new},
-        "mixer": a.mixer, "registers": a.registers, "planes": a.planes, "patch_kernel": a.patch_kernel, "insert_after": list(INSERT_AFTER),
+                   "consistency_lambda": a.lam, "pairs_per_step": a.pairs, "lr_new": a.lr_new,
+                   "balanced": a.balanced, "balance_power": a.balance_power, "repeats": a.repeats,
+                   "dropout": a.dropout},
+        "mixer": a.mixer, "registers": a.registers, "planes": a.planes, "patch_kernel": a.patch_kernel, "patch_stride": a.patch_stride,
+        "grad_ckpt": not a.no_grad_ckpt, "accum": a.accum, "insert_after": list(INSERT_AFTER),
         "params_trainable": n_total, "minutes": mins, "best_epoch": best_epoch,
         "test": {k: v for k, v in te.items() if k not in ("y_pred", "y_true")},
         "test_backgrounds": cond_acc, "history": history}, indent=2), encoding="utf-8")

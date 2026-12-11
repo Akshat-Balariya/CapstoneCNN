@@ -1,0 +1,73 @@
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1796186468.579654   26376 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1796186470.533372   26376 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+networks loaded in 2s
+[  3.1 min] predictions best_val
+[  6.0 min] predictions best_real
+[  6.0 min] training/test done
+[  6.0 min] ROC done
+[  6.1 min] confusion done
+C:\Users\aksha\PycharmProjects\CapstoneCNN\.venv\Lib\site-packages\umap\umap_.py:4160: FutureWarning: compatibility_layout was not set, so UMAP is using the legacy (0.5.x) nearest-neighbor, initialization and layout pipeline. In a future release the default will change to compatibility_layout=False, which uses recursive initialization and the Adam optimizer and produces different embeddings. Set compatibility_layout=True to keep the current behavior and silence this warning, or compatibility_layout=False (or optimizer='adam') to adopt the new behavior now.
+  self.fit(X, y, ensure_all_finite, **kwargs)
+C:\Users\aksha\PycharmProjects\CapstoneCNN\.venv\Lib\site-packages\umap\umap_.py:3099: UserWarning: n_jobs value -1 overridden to 1 by setting random_state. Use no seed for parallelism.
+  warn(
+C:\Users\aksha\PycharmProjects\CapstoneCNN\.venv\Lib\site-packages\umap\umap_.py:4160: FutureWarning: compatibility_layout was not set, so UMAP is using the legacy (0.5.x) nearest-neighbor, initialization and layout pipeline. In a future release the default will change to compatibility_layout=False, which uses recursive initialization and the Adam optimizer and produces different embeddings. Set compatibility_layout=True to keep the current behavior and silence this warning, or compatibility_layout=False (or optimizer='adam') to adopt the new behavior now.
+  self.fit(X, y, ensure_all_finite, **kwargs)
+C:\Users\aksha\PycharmProjects\CapstoneCNN\.venv\Lib\site-packages\umap\umap_.py:3099: UserWarning: n_jobs value -1 overridden to 1 by setting random_state. Use no seed for parallelism.
+  warn(
+C:\Users\aksha\PycharmProjects\CapstoneCNN\.venv\Lib\site-packages\umap\umap_.py:4160: FutureWarning: compatibility_layout was not set, so UMAP is using the legacy (0.5.x) nearest-neighbor, initialization and layout pipeline. In a future release the default will change to compatibility_layout=False, which uses recursive initialization and the Adam optimizer and produces different embeddings. Set compatibility_layout=True to keep the current behavior and silence this warning, or compatibility_layout=False (or optimizer='adam') to adopt the new behavior now.
+  self.fit(X, y, ensure_all_finite, **kwargs)
+C:\Users\aksha\PycharmProjects\CapstoneCNN\.venv\Lib\site-packages\umap\umap_.py:3099: UserWarning: n_jobs value -1 overridden to 1 by setting random_state. Use no seed for parallelism.
+  warn(
+C:\Users\aksha\PycharmProjects\CapstoneCNN\.venv\Lib\site-packages\umap\umap_.py:4160: FutureWarning: compatibility_layout was not set, so UMAP is using the legacy (0.5.x) nearest-neighbor, initialization and layout pipeline. In a future release the default will change to compatibility_layout=False, which uses recursive initialization and the Adam optimizer and produces different embeddings. Set compatibility_layout=True to keep the current behavior and silence this warning, or compatibility_layout=False (or optimizer='adam') to adopt the new behavior now.
+  self.fit(X, y, ensure_all_finite, **kwargs)
+C:\Users\aksha\PycharmProjects\CapstoneCNN\.venv\Lib\site-packages\umap\umap_.py:3099: UserWarning: n_jobs value -1 overridden to 1 by setting random_state. Use no seed for parallelism.
+  warn(
+C:\Users\aksha\PycharmProjects\CapstoneCNN\.venv\Lib\site-packages\umap\umap_.py:4160: FutureWarning: compatibility_layout was not set, so UMAP is using the legacy (0.5.x) nearest-neighbor, initialization and layout pipeline. In a future release the default will change to compatibility_layout=False, which uses recursive initialization and the Adam optimizer and produces different embeddings. Set compatibility_layout=True to keep the current behavior and silence this warning, or compatibility_layout=False (or optimizer='adam') to adopt the new behavior now.
+  self.fit(X, y, ensure_all_finite, **kwargs)
+C:\Users\aksha\PycharmProjects\CapstoneCNN\.venv\Lib\site-packages\umap\umap_.py:3099: UserWarning: n_jobs value -1 overridden to 1 by setting random_state. Use no seed for parallelism.
+  warn(
+C:\Users\aksha\PycharmProjects\CapstoneCNN\.venv\Lib\site-packages\umap\umap_.py:4160: FutureWarning: compatibility_layout was not set, so UMAP is using the legacy (0.5.x) nearest-neighbor, initialization and layout pipeline. In a future release the default will change to compatibility_layout=False, which uses recursive initialization and the Adam optimizer and produces different embeddings. Set compatibility_layout=True to keep the current behavior and silence this warning, or compatibility_layout=False (or optimizer='adam') to adopt the new behavior now.
+  self.fit(X, y, ensure_all_finite, **kwargs)
+C:\Users\aksha\PycharmProjects\CapstoneCNN\.venv\Lib\site-packages\umap\umap_.py:3099: UserWarning: n_jobs value -1 overridden to 1 by setting random_state. Use no seed for parallelism.
+  warn(
+C:\Users\aksha\PycharmProjects\CapstoneCNN\.venv\Lib\site-packages\umap\umap_.py:4160: FutureWarning: compatibility_layout was not set, so UMAP is using the legacy (0.5.x) nearest-neighbor, initialization and layout pipeline. In a future release the default will change to compatibility_layout=False, which uses recursive initialization and the Adam optimizer and produces different embeddings. Set compatibility_layout=True to keep the current behavior and silence this warning, or compatibility_layout=False (or optimizer='adam') to adopt the new behavior now.
+  self.fit(X, y, ensure_all_finite, **kwargs)
+C:\Users\aksha\PycharmProjects\CapstoneCNN\.venv\Lib\site-packages\umap\umap_.py:3099: UserWarning: n_jobs value -1 overridden to 1 by setting random_state. Use no seed for parallelism.
+  warn(
+C:\Users\aksha\PycharmProjects\CapstoneCNN\.venv\Lib\site-packages\sklearn\manifold\_spectral_embedding.py:325: UserWarning: Graph is not fully connected, spectral embedding may not work as expected.
+  warnings.warn(
+C:\Users\aksha\PycharmProjects\CapstoneCNN\.venv\Lib\site-packages\umap\umap_.py:4160: FutureWarning: compatibility_layout was not set, so UMAP is using the legacy (0.5.x) nearest-neighbor, initialization and layout pipeline. In a future release the default will change to compatibility_layout=False, which uses recursive initialization and the Adam optimizer and produces different embeddings. Set compatibility_layout=True to keep the current behavior and silence this warning, or compatibility_layout=False (or optimizer='adam') to adopt the new behavior now.
+  self.fit(X, y, ensure_all_finite, **kwargs)
+C:\Users\aksha\PycharmProjects\CapstoneCNN\.venv\Lib\site-packages\umap\umap_.py:3099: UserWarning: n_jobs value -1 overridden to 1 by setting random_state. Use no seed for parallelism.
+  warn(
+C:\Users\aksha\PycharmProjects\CapstoneCNN\.venv\Lib\site-packages\sklearn\manifold\_spectral_embedding.py:325: UserWarning: Graph is not fully connected, spectral embedding may not work as expected.
+  warnings.warn(
+C:\Users\aksha\PycharmProjects\CapstoneCNN\.venv\Lib\site-packages\umap\umap_.py:4160: FutureWarning: compatibility_layout was not set, so UMAP is using the legacy (0.5.x) nearest-neighbor, initialization and layout pipeline. In a future release the default will change to compatibility_layout=False, which uses recursive initialization and the Adam optimizer and produces different embeddings. Set compatibility_layout=True to keep the current behavior and silence this warning, or compatibility_layout=False (or optimizer='adam') to adopt the new behavior now.
+  self.fit(X, y, ensure_all_finite, **kwargs)
+C:\Users\aksha\PycharmProjects\CapstoneCNN\.venv\Lib\site-packages\umap\umap_.py:3099: UserWarning: n_jobs value -1 overridden to 1 by setting random_state. Use no seed for parallelism.
+  warn(
+C:\Users\aksha\PycharmProjects\CapstoneCNN\.venv\Lib\site-packages\umap\umap_.py:4160: FutureWarning: compatibility_layout was not set, so UMAP is using the legacy (0.5.x) nearest-neighbor, initialization and layout pipeline. In a future release the default will change to compatibility_layout=False, which uses recursive initialization and the Adam optimizer and produces different embeddings. Set compatibility_layout=True to keep the current behavior and silence this warning, or compatibility_layout=False (or optimizer='adam') to adopt the new behavior now.
+  self.fit(X, y, ensure_all_finite, **kwargs)
+C:\Users\aksha\PycharmProjects\CapstoneCNN\.venv\Lib\site-packages\umap\umap_.py:3099: UserWarning: n_jobs value -1 overridden to 1 by setting random_state. Use no seed for parallelism.
+  warn(
+[  6.3 min] UMAP done
+[  6.5 min] cluster validity raw pixels (before) {'silhouette_true': -0.069, 'calinski_harabasz_true': 34.61, 'davies_bouldin_true': 3.617, 'kmeans_silhouette': 0.074, 'kmeans_ari': 0.206, 'kmeans_nmi': 0.474, 'kmeans_purity': 0.424, 'cv5_linear_acc_mean': 0.727, 'cv5_linear_acc_std': 0.019}
+[  6.6 min] cluster validity Best validation: features {'silhouette_true': 0.482, 'calinski_harabasz_true': 116.034, 'davies_bouldin_true': 0.991, 'kmeans_silhouette': 0.519, 'kmeans_ari': 0.92, 'kmeans_nmi': 0.947, 'kmeans_purity': 0.956, 'cv5_linear_acc_mean': 0.947, 'cv5_linear_acc_std': 0.015}
+[  6.6 min] cluster validity Best validation: class probabilities (after) {'silhouette_true': 0.838, 'calinski_harabasz_true': 436.87, 'davies_bouldin_true': 0.568, 'kmeans_silhouette': 0.93, 'kmeans_ari': 0.921, 'kmeans_nmi': 0.947, 'kmeans_purity': 0.954, 'cv5_linear_acc_mean': 0.954, 'cv5_linear_acc_std': 0.005}
+[  6.6 min] cluster validity Best real-world: features {'silhouette_true': 0.494, 'calinski_harabasz_true': 119.111, 'davies_bouldin_true': 0.915, 'kmeans_silhouette': 0.541, 'kmeans_ari': 0.907, 'kmeans_nmi': 0.937, 'kmeans_purity': 0.945, 'cv5_linear_acc_mean': 0.947, 'cv5_linear_acc_std': 0.015}
+[  6.6 min] cluster validity Best real-world: class probabilities (after) {'silhouette_true': 0.829, 'calinski_harabasz_true': 369.302, 'davies_bouldin_true': 0.61, 'kmeans_silhouette': 0.937, 'kmeans_ari': 0.907, 'kmeans_nmi': 0.934, 'kmeans_purity': 0.947, 'cv5_linear_acc_mean': 0.945, 'cv5_linear_acc_std': 0.017}
+[  6.6 min] cluster validity done
+[  6.8 min] Grad-CAM examples done
+[  8.3 min] localization best_val gradcam original {'heat_inside_leaf': 0.371, 'pointing_game': 0.409, 'iou_hottest_region': 0.231, 'n_images': 677, 'leaf_area': 0.198}
+[  9.7 min] localization best_val gradcam real photos (unseen) {'heat_inside_leaf': 0.353, 'pointing_game': 0.399, 'iou_hottest_region': 0.223, 'n_images': 677, 'leaf_area': 0.254}
+[ 10.7 min] localization best_val chefer original {'heat_inside_leaf': 0.641, 'pointing_game': 0.982, 'iou_hottest_region': 0.582, 'n_images': 170, 'leaf_area': 0.198}
+[ 11.7 min] localization best_val chefer real photos (unseen) {'heat_inside_leaf': 0.459, 'pointing_game': 0.794, 'iou_hottest_region': 0.341, 'n_images': 170, 'leaf_area': 0.254}
+[ 13.1 min] localization best_real gradcam original {'heat_inside_leaf': 0.443, 'pointing_game': 0.521, 'iou_hottest_region': 0.231, 'n_images': 677, 'leaf_area': 0.198}
+[ 14.5 min] localization best_real gradcam real photos (unseen) {'heat_inside_leaf': 0.346, 'pointing_game': 0.369, 'iou_hottest_region': 0.205, 'n_images': 677, 'leaf_area': 0.254}
+[ 15.5 min] localization best_real chefer original {'heat_inside_leaf': 0.647, 'pointing_game': 0.918, 'iou_hottest_region': 0.61, 'n_images': 170, 'leaf_area': 0.198}
+[ 16.5 min] localization best_real chefer real photos (unseen) {'heat_inside_leaf': 0.492, 'pointing_game': 0.824, 'iou_hottest_region': 0.366, 'n_images': 170, 'leaf_area': 0.254}
+[ 18.8 min] deletion best_val {'gradcam': 0.61, 'chefer': 0.334, 'random': 0.725}
+[ 21.1 min] deletion best_real {'gradcam': 0.575, 'chefer': 0.305, 'random': 0.678}
+[ 21.1 min] wrote C:\Users\aksha\PycharmProjects\CapstoneCNN\report\mamba_report

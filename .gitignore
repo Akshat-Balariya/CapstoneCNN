@@ -22,3 +22,20 @@ models/
 # OS
 Thumbs.db
 .DS_Store
+
+# Personal / editor
+vault/
+vault.zip
+.claude/
+.idea/
+
+# Paper build outputs (rebuild with pdflatex / node build_docx.js)
+paper/node_modules/
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.synctex.gz
+paper/**/*.aux
+paper/**/*.log
+paper/**/*.out
+paper/**/*.synctex.gz

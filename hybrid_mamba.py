@@ -95,6 +95,8 @@ class BiMamba2Block(nn.Module):
         self.out_norm = GatedRMSNorm(self.d_inner)
         self.out_proj = nn.Linear(self.d_inner, d_model, bias=False)
         nn.init.zeros_(self.out_proj.weight)                                  # identity at init
+        self.grad_ckpt = True       # recompute in backward (8 GB cards); off on big GPUs
+        self.out_drop = nn.Dropout(0.0)                                       # set_dropout()
 
     def scan(self, xBC, dt, d):
         L = xBC.shape[1]
@@ -112,7 +114,7 @@ class BiMamba2Block(nn.Module):
         # Recompute this block in the backward pass instead of storing its scan
         # intermediates: on an 8 GB card that is the difference between fitting and
         # spilling to system RAM (~15x slower).
-        if self.training and torch.is_grad_enabled():
+        if self.grad_ckpt and self.training and torch.is_grad_enabled():
             return torch.utils.checkpoint.checkpoint(self._forward, u, use_reentrant=False)
         return self._forward(u)
 
@@ -122,7 +124,7 @@ class BiMamba2Block(nn.Module):
             xBC, dt, z = xBC.float(), dt.float(), z.float()
             y = self.scan(xBC, dt, 0) + self.scan(xBC.flip(1), dt.flip(1), 1).flip(1)
             y = self.out_norm(y, z)
-        return u + self.out_proj(y)          # autocast (if on) casts y back down here
+        return u + self.out_drop(self.out_proj(y))   # autocast (if on) casts y back down here
 
 
 def attention_block(d_model=768):
@@ -136,8 +138,8 @@ def attention_block(d_model=768):
 
 class BitPlaneHybrid(BitPlaneViT):
     def __init__(self, num_classes, mixer="mamba", insert_after=INSERT_AFTER, planes=8,
-                 plane_init="fold", pretrained=True, registers=0, patch_kernel=16):
-        super().__init__(num_classes, planes, plane_init, pretrained, patch_kernel)
+                 plane_init="fold", pretrained=True, registers=0, patch_kernel=16, patch_stride=16):
+        super().__init__(num_classes, planes, plane_init, pretrained, patch_kernel, patch_stride)
         self.n_registers = registers
         if registers:
             # Register tokens (Darcet et al. 2023; Mamba-R, Wang et al. 2024): spare tokens for
@@ -179,7 +181,7 @@ class BitPlaneHybrid(BitPlaneViT):
         if not self.n_registers:
             return super().features(x)
         enc = self.vit.encoder
-        x = self.vit._process_input(self.split(x))
+        x = self.embed(x)
         cls = self.vit.class_token.expand(x.shape[0], -1, -1)
         x = torch.cat([cls, x], dim=1) + enc.pos_embedding
         x = torch.cat([x[:, :1], self.registers.expand(x.shape[0], -1, -1), x[:, 1:]], dim=1)
@@ -193,9 +195,9 @@ def build_from_ckpt(ck, num_classes=None):
     if "mixer" in ck:
         m = BitPlaneHybrid(n, ck["mixer"], ck["insert_after"], ck["planes"], ck["plane_init"],
                            pretrained=False, registers=ck.get("registers", 0),
-                           patch_kernel=ck.get("patch_kernel", 16))
+                           patch_kernel=ck.get("patch_kernel", 16), patch_stride=ck.get("patch_stride", 16))
     else:
         m = BitPlaneViT(n, ck["planes"], ck["plane_init"], pretrained=False,
-                        patch_kernel=ck.get("patch_kernel", 16))
+                        patch_kernel=ck.get("patch_kernel", 16), patch_stride=ck.get("patch_stride", 16))
     m.load_state_dict(ck["model_state"])
     return m

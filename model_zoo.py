@@ -5,6 +5,7 @@ Used by inference_app.py and report/masked_inference_test.py.
 
 from __future__ import annotations
 
+import os
 import time
 from pathlib import Path
 
@@ -40,7 +41,15 @@ NETWORKS = {"CNN": "best_leaf", "CvT-13": "cvt13_finetune_fit", "CvT-13 bg-rand"
             "ViT + attn robust 4-bit": "bitplane_vit_attn_robust_p4",
             # + overlapping 24 px patches at stride 16
             "ViT-Mamba robust 4-bit overlap": "bitplane_vit_mamba_robust_p4_k24",
-            "ViT + attn robust 4-bit overlap": "bitplane_vit_attn_robust_p4_k24"}
+            "ViT + attn robust 4-bit overlap": "bitplane_vit_attn_robust_p4_k24",
+            # stride-8 patches (27 x 27 = 729 tokens), trained on an A10G (scripts/run_stride8_a10g.sh)
+            "ViT-Mamba robust 4-bit stride 8": "bitplane_vit_mamba_robust_p4_s8",
+            "ViT + attn robust 4-bit stride 8": "bitplane_vit_attn_robust_p4_s8",
+            # + class-balanced sampling, each leaf drawn ~2x per epoch with different augmentations
+            "ViT-Mamba robust 4-bit stride 8 balanced": "bitplane_vit_mamba_robust_p4_s8_bal_r2",
+            # the same with part-way balancing (1/count^0.5), and with dropout 0.1
+            "ViT-Mamba robust 4-bit stride 8 balanced 0.5": "bitplane_vit_mamba_robust_p4_s8_bal0.5_r2",
+            "ViT-Mamba robust 4-bit stride 8 balanced + dropout": "bitplane_vit_mamba_robust_p4_s8_bal_r2_do0.1"}
 # QSVM name -> (network that makes the features, joblib stem)
 QSVMS = {"Bit-plane ViT + QSVM": ("Bit-plane ViT", "qsvm_pca12_r2_e30"),
          "Bit-plane ViT bg-rand + QSVM": ("Bit-plane ViT bg-rand", "qsvm_pca12_r2_bgrand"),
@@ -53,9 +62,23 @@ QSVMS = {"Bit-plane ViT + QSVM": ("Bit-plane ViT", "qsvm_pca12_r2_e30"),
          "ViT-Mamba robust 4-bit overlap + QSVM": ("ViT-Mamba robust 4-bit overlap",
                                                    "qsvm_pca12_r2_mamba_robust_p4_k24"),
          "ViT + attn robust 4-bit overlap + QSVM": ("ViT + attn robust 4-bit overlap",
-                                                    "qsvm_pca12_r2_attn_robust_p4_k24")}
+                                                    "qsvm_pca12_r2_attn_robust_p4_k24"),
+         "ViT-Mamba robust 4-bit stride 8 + QSVM": ("ViT-Mamba robust 4-bit stride 8",
+                                                    "qsvm_pca12_r2_mamba_robust_p4_s8"),
+         "ViT + attn robust 4-bit stride 8 + QSVM": ("ViT + attn robust 4-bit stride 8",
+                                                     "qsvm_pca12_r2_attn_robust_p4_s8"),
+         "ViT-Mamba robust 4-bit stride 8 balanced + QSVM": ("ViT-Mamba robust 4-bit stride 8 balanced",
+                                                             "qsvm_pca12_r2_mamba_robust_p4_s8_bal_r2"),
+         "ViT-Mamba robust 4-bit stride 8 balanced 0.5 + QSVM": (
+             "ViT-Mamba robust 4-bit stride 8 balanced 0.5", "qsvm_pca12_r2_mamba_robust_p4_s8_bal0.5_r2"),
+         "ViT-Mamba robust 4-bit stride 8 balanced + dropout + QSVM": (
+             "ViT-Mamba robust 4-bit stride 8 balanced + dropout", "qsvm_pca12_r2_mamba_robust_p4_s8_bal_r2_do0.1")}
 # models whose files are missing (e.g. still training) are simply left out
 NETWORKS = {k: v for k, v in NETWORKS.items() if (MODELS / f"{v}.pt").exists()}
+# MODEL_ZOO_ONLY="name1|name2" loads just those networks (all of them no longer fit in 8 GB)
+if os.environ.get("MODEL_ZOO_ONLY"):
+    _only = set(os.environ["MODEL_ZOO_ONLY"].split("|"))
+    NETWORKS = {k: v for k, v in NETWORKS.items() if k in _only}
 QSVMS = {k: v for k, v in QSVMS.items()
          if v[0] in NETWORKS and (MODELS / f"{v[1]}_model.joblib").exists()}
 
@@ -74,19 +97,24 @@ def load_networks():
     """name -> (model, eval transform, feature module (its input = feature vector),
                 Grad-CAM module, hook kind)."""
     t0, out = time.time(), {}
-    ck = _ckpt(NETWORKS["CNN"])
-    cnn = PlantDiseaseCNN(N, width=ck["width"], dropout=ck["dropout"])
-    cnn.load_state_dict(ck["model_state"])
-    out["CNN"] = (cnn, rgb_transforms(224, "fit", False), cnn.classifier[6], cnn.features[4].block[5], "map")
-    for name in ("CvT-13", "CvT-13 bg-rand"):
+    # every model is optional: a machine with only some checkpoints (e.g. the cloud GPU)
+    # loads just those
+    if "CNN" in NETWORKS:
+        ck = _ckpt(NETWORKS["CNN"])
+        cnn = PlantDiseaseCNN(N, width=ck["width"], dropout=ck["dropout"])
+        cnn.load_state_dict(ck["model_state"])
+        out["CNN"] = (cnn, rgb_transforms(224, "fit", False), cnn.classifier[6], cnn.features[4].block[5], "map")
+    for name in [n for n in ("CvT-13", "CvT-13 bg-rand") if n in NETWORKS]:
         m = CvT(N)
         m.load_state_dict(_ckpt(NETWORKS[name])["model_state"])
         out[name] = (m, rgb_transforms(224, "fit", False), m.net.classifier,
                      m.net.cvt.encoder.stages[2].layers[-1].layernorm_before, "tokens")
-    vit = build_model(N, pretrained=False)
-    vit.load_state_dict(_ckpt(NETWORKS["ViT-B/16"])["model_state"])
-    out["ViT-B/16"] = (vit, rgb_transforms(224, "fit", False), vit.heads, vit.encoder.layers[-1], "tokens")
-    for name in [n for n in NETWORKS if n not in out and n != "ViT-B/16"]:   # bit-plane family
+    if "ViT-B/16" in NETWORKS:
+        vit = build_model(N, pretrained=False)
+        vit.load_state_dict(_ckpt(NETWORKS["ViT-B/16"])["model_state"])
+        out["ViT-B/16"] = (vit, rgb_transforms(224, "fit", False), vit.heads, vit.encoder.layers[-1], "tokens")
+    rgb = {"CNN", "CvT-13", "CvT-13 bg-rand", "ViT-B/16"}
+    for name in [n for n in NETWORKS if n not in rgb]:                        # bit-plane family
         m = build_from_ckpt(_ckpt(NETWORKS[name]), N)
         out[name] = (m, bit_transforms(224, False), m.vit.heads, m.vit.encoder.layers[-1], "tokens")
     for m, *_ in out.values():

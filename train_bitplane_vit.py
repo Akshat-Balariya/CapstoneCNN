@@ -33,6 +33,7 @@ from pathlib import Path
 import numpy as np
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 from torch.utils.data import DataLoader, Subset
 from torchvision import transforms
 from torchvision.models import ViT_B_16_Weights, vit_b_16
@@ -66,7 +67,7 @@ class BitPlaneSplit(nn.Module):
 
 class BitPlaneViT(nn.Module):
     def __init__(self, num_classes: int, planes: int = 8, plane_init: str = "fold",
-                 pretrained: bool = True, patch_kernel: int = 16):
+                 pretrained: bool = True, patch_kernel: int = 16, patch_stride: int = 16):
         super().__init__()
         self.split = BitPlaneSplit(planes)
         self.vit = vit_b_16(weights=ViT_B_16_Weights.IMAGENET1K_V1 if pretrained else None)
@@ -79,9 +80,36 @@ class BitPlaneViT(nn.Module):
             raise ValueError(f"plane_init must be 'fold' or 'random', got {plane_init!r}")
         if patch_kernel != old.kernel_size[0]:
             new = self._overlap(new, patch_kernel)
-        self.patch_kernel = patch_kernel
+        if patch_stride != old.stride[0]:
+            new = self._restride(new, patch_stride)
+        self.patch_kernel, self.patch_stride = patch_kernel, patch_stride
         self.vit.conv_proj = new
         self.vit.heads.head = nn.Linear(self.vit.heads.head.in_features, num_classes)
+        self.head_drop = nn.Dropout(0.0)          # off unless set_dropout(); no parameters
+
+    @torch.no_grad()
+    def _restride(self, conv, s):
+        """Smaller patch stride = more, overlapping tokens (16 px kernel at stride 8 ->
+        27 x 27 = 729 patches instead of 14 x 14 = 196). The kernel keeps its pretrained
+        weights; the 14 x 14 position embedding is resized bicubically to the new grid
+        (align_corners: the old patch centres land exactly on every other new one)."""
+        new = nn.Conv2d(conv.in_channels, conv.out_channels, conv.kernel_size, s, conv.padding)
+        new.weight.copy_(conv.weight)
+        new.bias.copy_(conv.bias)
+        enc = self.vit.encoder
+        old_side = int((enc.pos_embedding.shape[1] - 1) ** 0.5)
+        side = (self.vit.image_size + 2 * conv.padding[0] - conv.kernel_size[0]) // s + 1
+        pe = enc.pos_embedding
+        grid = pe[:, 1:].reshape(1, old_side, old_side, -1).permute(0, 3, 1, 2)
+        grid = F.interpolate(grid, size=(side, side), mode="bicubic", align_corners=True)
+        enc.pos_embedding = nn.Parameter(torch.cat([pe[:, :1], grid.flatten(2).transpose(1, 2)], 1))
+        self.vit.seq_length = 1 + side * side
+        return new
+
+    def embed(self, x):
+        """uint8 images -> patch tokens (b, n_patches, d). Same as torchvision's
+        _process_input, without its assumption that the grid is image_size // 16."""
+        return self.vit.conv_proj(self.split(x)).flatten(2).transpose(1, 2)
 
     @staticmethod
     @torch.no_grad()
@@ -120,13 +148,24 @@ class BitPlaneViT(nn.Module):
 
     def features(self, x):
         """CLS embedding after the final LayerNorm -- the head's input."""
-        x = self.vit._process_input(self.split(x))
+        x = self.embed(x)
         cls = self.vit.class_token.expand(x.shape[0], -1, -1)
         x = self.vit.encoder(torch.cat([cls, x], dim=1))
         return x[:, 0]
 
     def forward(self, x):
-        return self.vit.heads(self.features(x))
+        return self.vit.heads(self.head_drop(self.features(x)))
+
+    def set_dropout(self, p: float):
+        """Dropout rate p everywhere the model has a dropout layer: after the patch +
+        position embedding, inside every ViT MLP and after its attention, on the inserted
+        Mamba blocks' output and before the classifier. All are 0 by default (ImageNet
+        fine-tuning setting); dropout only acts in training mode."""
+        n = 0
+        for m in self.modules():
+            if isinstance(m, nn.Dropout):
+                m.p, n = p, n + 1
+        return n
 
     def head_params(self):
         return list(self.vit.heads.parameters())

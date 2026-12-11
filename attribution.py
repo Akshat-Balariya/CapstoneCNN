@@ -1,4 +1,4 @@
-"""Token-mixing attributions for the ViT family (solution 6): rollout and Chefer et al.
+r"""Token-mixing attributions for the ViT family (solution 6): rollout and Chefer et al.
 
     from attribution import attribute
     probs, cls, relevance = attribute(model, x, method="chefer")   # relevance: (14, 14)
