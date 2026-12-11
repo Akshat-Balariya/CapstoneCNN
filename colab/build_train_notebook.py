@@ -975,6 +975,61 @@ if IN_COLAB and not USE_DRIVE:
     files.download(str(BEST))
 """)
 
+md(r"""
+## 12. Predictions
+
+Eight random test leaves, as photographed (top) and pasted on an unseen real-photo background (bottom). The title is the model's
+prediction (green = right, red = wrong); the true class is printed under each column.
+""")
+code(r"""
+rng = np.random.default_rng(3)
+ks = rng.choice(len(T["labels"]), 8, replace=False)
+rows = [("as photographed", T["images"]), ("real-photo background", conds["real photos (unseen)"])]
+fig, axs = plt.subplots(2, 8, figsize=(17, 5.6))
+for r, (name, imgs) in enumerate(rows):
+    pred = predict(model, imgs[ks])
+    for j, k in enumerate(ks):
+        right = pred[j] == T["labels"][k]
+        axs[r, j].imshow(imgs[k]); axs[r, j].set_xticks([]); axs[r, j].set_yticks([])
+        axs[r, j].set_title(CLASS_NAMES[pred[j]].replace(SEP, "\n").replace("_", " "), fontsize=7.5,
+                            color="#008a17" if right else "#dc3c3d")
+    axs[r, 0].set_ylabel(name, fontsize=9)
+for j, k in enumerate(ks):
+    axs[1, j].set_xlabel("true: " + CLASS_NAMES[T["labels"][k]].replace(SEP, " ").replace("_", " "), fontsize=7)
+fig.suptitle(f"Predictions of the {len(CFG['bits'])}-bit model (bits {CFG['bits'][::-1]}), stride {CFG['patch_stride']}")
+plt.tight_layout(); plt.savefig(OUT / "predictions.png", dpi=130); plt.show()
+""")
+
+md(r"""
+## 13. Try your own leaf photos
+
+Set `TRY_YOUR_OWN_PHOTO = True` and run this cell: Colab asks for one or more images and prints the top 3 classes for each.
+Photos on a plain, dark background like LeafData's work best; on busy backgrounds crop close to the leaf first.
+""")
+code(r"""
+TRY_YOUR_OWN_PHOTO = False
+if TRY_YOUR_OWN_PHOTO:
+    if IN_COLAB:
+        from google.colab import files
+        photos = [(n, np.asarray(Image.open(BytesIO(d)).convert("RGB"))) for n, d in files.upload().items()]
+    else:
+        photos = [(p.name, np.asarray(Image.open(p).convert("RGB"))) for p in sorted(Path("my_photos").glob("*"))]
+    fig, axs = plt.subplots(1, max(1, len(photos)), figsize=(3.2 * max(1, len(photos)), 3.6), squeeze=False)
+    for a, (name, img) in zip(axs[0], photos):
+        top = classify(img)
+        print(name, top)
+        a.imshow(img); a.axis("off")
+        a.set_title("\n".join(f"{c.replace(SEP, ' ').replace('_', ' ')} {p}%" for c, p in top), fontsize=7.5)
+    plt.tight_layout(); plt.show()
+""")
+
+# optional preset copies:  python build_train_notebook.py --preset 1bit_fast
+import argparse
+_ap = argparse.ArgumentParser()
+_ap.add_argument("--preset", default=None, help="NAME: also write a copy with these settings (see PRESETS)")
+_a = _ap.parse_args()
+PRESETS = {"1bit_fast": {'RECIPE = "auto" ': 'RECIPE = "fast" ', "BIT_PLANES = None ": "BIT_PLANES = 1    "}}
+
 nb = nbf.v4.new_notebook(cells=cells, metadata={
     "kernelspec": {"name": "python3", "display_name": "Python 3"},
     "language_info": {"name": "python"},
@@ -982,3 +1037,13 @@ nb = nbf.v4.new_notebook(cells=cells, metadata={
     "colab": {"provenance": [], "gpuType": "T4", "toc_visible": True}})
 nbf.write(nb, OUT)
 print("wrote", OUT, f"({len(cells)} cells)")
+
+if _a.preset:
+    for c in nb.cells:
+        for old, new in PRESETS[_a.preset].items():
+            c.source = c.source.replace(old, new)
+    settings = next(c.source for c in nb.cells if "BIT_PLANES =" in c.source)
+    assert all(new in settings for new in PRESETS[_a.preset].values()), "preset did not apply"
+    out = OUT.with_name(f"ViTMamba_{_a.preset}_colab.ipynb")
+    nbf.write(nb, out)
+    print("wrote", out)
