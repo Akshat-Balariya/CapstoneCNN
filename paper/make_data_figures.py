@@ -18,11 +18,15 @@ from matplotlib.patches import FancyBboxPatch, Rectangle
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--project", default=str(Path(__file__).resolve().parents[1]))
+ap.add_argument("--out", default=None, help="folder for the PNGs (default: ./figures)")
 ap.add_argument("--leaf-class", default="Guava___diseased")
 ap.add_argument("--leaf-index", type=int, default=3, help="n-th test image of that class")
+ap.add_argument("--add-run", action="append", default=[], metavar="LABEL=results.json",
+                help="extra bar in panel (a) of msb_experiments.png, e.g. the Colab notebook's "
+                     "results.json: --add-run \"top 1 MSB (3 planes)=run_fast_bits7_s16/results.json\"")
 a = ap.parse_args()
 PROJ = Path(a.project)
-OUT = Path(__file__).parent / "figures"
+OUT = Path(a.out) if a.out else Path(__file__).parent / "figures"
 OUT.mkdir(exist_ok=True)
 plt.rcParams.update({"font.family": "serif", "mathtext.fontset": "dejavuserif"})
 
@@ -248,20 +252,28 @@ ladder = [("top-4, 16 px patches", "bitplane_vit_mamba_robust_p4"),
           ("  ... + dropout 0.1", "bitplane_vit_mamba_robust_p4_s8_bal_r2_do0.1")]
 lad = [(n, load(s)) for n, s in ladder]
 
+series = [("all 8 bits (24 planes)", p8), ("top 4 MSBs (12 planes)", p4)]
+for spec in a.add_run:                                  # e.g. the Colab notebook's 1-bit run
+    label, path = spec.split("=", 1)
+    series.append((label.strip() + "*", json.loads(Path(path).read_text())["test_backgrounds"]))
+COLORS = [BLUE, ORANGE, "#00b894", "#f2a600", "#6a4ce2"]     # categorical slots 1-5, fixed order
+
 fig, (axa, axb) = plt.subplots(1, 2, figsize=(7.2, 3.6), gridspec_kw={"width_ratios": [1, 1.25]})
-x = np.arange(len(conds)); bw = 0.36
-for off, res, col, name in [(-bw / 2 - 0.01, p8, BLUE, "all 8 bits (24 planes)"),
-                            (bw / 2 + 0.01, p4, ORANGE, "top 4 MSBs (12 planes)")]:
+x = np.arange(len(conds)); n_s = len(series); bw = 0.78 / n_s
+for i, ((name, res), col) in enumerate(zip(series, COLORS)):
+    off = (i - (n_s - 1) / 2) * bw
     vals = [res[k] * 100 for k, _ in conds]
-    axa.bar(x + off, vals, bw, color=col, label=name, zorder=3)
+    axa.bar(x + off, vals, bw * 0.94, color=col, label=name, zorder=3)
     for xi, v in zip(x + off, vals):
-        axa.text(xi, v + 1.2, f"{v:.1f}", ha="center", fontsize=7, color=INK)
-for xi, (k, _) in zip(x, conds):
-    d = (p4[k] - p8[k]) * 100
-    axa.text(xi, max(p4[k], p8[k]) * 100 + 9, f"+{d:.1f} pts", ha="center", fontsize=7.5,
-             weight="bold", color=INK)
+        axa.text(xi, v + 1.2, f"{v:.1f}", ha="center", fontsize=7 if n_s == 2 else 6, color=INK)
+if n_s == 2:                                            # the 8 -> 4 gain; with more bars the values speak
+    for xi, (k, _) in zip(x, conds):
+        d = (p4[k] - p8[k]) * 100
+        axa.text(xi, max(p4[k], p8[k]) * 100 + 9, f"+{d:.1f} pts", ha="center", fontsize=7.5,
+                 weight="bold", color=INK)
 axa.set_xticks(x, [t for _, t in conds], fontsize=7.5)
-axa.set_ylim(0, 128); axa.set_yticks(range(0, 101, 20)); axa.set_ylabel("test accuracy (%)", fontsize=8)
+axa.set_ylim(0, 128 if n_s == 2 else 136); axa.set_yticks(range(0, 101, 20))
+axa.set_ylabel("test accuracy (%)", fontsize=8)
 axa.set_title("(a) Same robust ViT-Mamba recipe,\nonly the number of bit planes changes", fontsize=8.5)
 axa.legend(fontsize=6.8, frameon=False, loc="upper left", ncol=2, handlelength=1.0,
            columnspacing=0.8, bbox_to_anchor=(-0.02, 1.0))
@@ -285,9 +297,12 @@ for axx in (axa, axb):
     for s in ("top", "right"):
         axx.spines[s].set_visible(False)
     axx.grid(axis="y" if axx is axa else "x", color="#e5e5e5", lw=0.6, zorder=0)
-fig.text(0.01, 0.005, "Test split: 677 leaves. Backgrounds are pasted behind the SAM-masked leaf; "
-         "'unseen' kinds never appear in training.", fontsize=6.6, color=INK2)
-fig.tight_layout(rect=(0, 0.03, 1, 1))
+note = ("Test split: 677 leaves. Backgrounds are pasted behind the SAM-masked leaf; "
+        "'unseen' kinds never appear in training.")
+if a.add_run:
+    note += "\n* trained with the Colab notebook (same recipe and split, SAM masks rebuilt, different GPU)."
+fig.text(0.01, 0.005, note, fontsize=6.6, color=INK2, va="bottom")
+fig.tight_layout(rect=(0, 0.06 if a.add_run else 0.03, 1, 1))
 fig.savefig(OUT / "msb_experiments.png", dpi=300)
 plt.close(fig)
 print("wrote", OUT / "msb_experiments.png")
