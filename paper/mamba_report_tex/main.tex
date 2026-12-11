@@ -1,0 +1,310 @@
+% Bit-plane ViT-Mamba: layer flow diagrams + algorithms (Overleaf, pdfLaTeX)
+% Source of truth: CapstoneCNN (branch bitplane-vit-qsvm)
+%   hybrid_mamba.py, train_bitplane_vit.py, train_hybrid_robust.py, qsvm.py
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,decorations.pathreplacing,fit,backgrounds}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage{hyperref}
+
+\algrenewcommand\algorithmicrequire{\textbf{Input:}}
+\algrenewcommand\algorithmicensure{\textbf{Output:}}
+\newcommand{\LN}{\operatorname{LN}}
+\newcommand{\SiLU}{\operatorname{SiLU}}
+\newcommand{\softplus}{\operatorname{softplus}}
+
+\title{Bit-plane ViT-Mamba for Leaf Disease Classification:\\Architecture and Algorithms}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+%==========================================================================
+\section{Where Mamba is implemented}
+%==========================================================================
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lp{10.6cm}@{}}
+\toprule
+File & What it contains \\
+\midrule
+\texttt{hybrid\_mamba.py} & The Mamba part of the model: \texttt{segsum} and \texttt{ssd} (chunked Mamba-2 state-space scan in plain PyTorch), \texttt{GatedRMSNorm}, \texttt{BiMamba2Block} (bidirectional Mamba-2 block), \texttt{BitPlaneHybrid} (inserts a Mamba block after ViT layers 9, 10, 11, 12 and adds register tokens), \texttt{build\_from\_ckpt}. \\
+\texttt{train\_bitplane\_vit.py} & The ViT it modifies: \texttt{BitPlaneSplit} (bit planes on the GPU) and \texttt{BitPlaneViT} (24/12-channel patch embedding with RGB-folded initialisation, stride-8 re-striding, dropout). \\
+\texttt{train\_bitplane\_hybrid.py} & First ViT-Mamba training (plain images). \\
+\texttt{train\_hybrid\_robust.py} & Background-robust ViT-Mamba training: random backgrounds, two-view consistency loss, registers, class-balanced sampler, dropout. \\
+\texttt{qsvm.py} & Second stage on the 768-d [CLS] features: PCA-12, RBF-SVM and quantum-kernel SVM. \\
+\texttt{attribution.py} & Mamba ``hidden attention'' matrices for explanation maps. \\
+\texttt{model\_zoo.py}, \texttt{inference\_app.py} & Loading and serving the trained ViT-Mamba checkpoints. \\
+\texttt{report/mamba\_report.py} & Evaluation figures of the final ViT-Mamba models. \\
+\bottomrule
+\end{tabular}
+\caption{Location of the ViT-Mamba code.}
+\end{table}
+
+%==========================================================================
+\section{Layer flow: original ViT vs.\ modified ViT-Mamba}
+%==========================================================================
+
+\begin{figure}[p]
+\centering
+\begin{tikzpicture}[
+    font=\footnotesize,
+    node distance=3mm,
+    box/.style={draw, rounded corners=2pt, text width=5.3cm, minimum height=7mm,
+                align=center, inner sep=3pt},
+    io/.style={box, fill=gray!12},
+    vit/.style={box, fill=blue!10, draw=blue!60!black},
+    mod/.style={box, fill=orange!10, draw=orange!70!black},
+    mamba/.style={box, fill=orange!35, draw=orange!70!black, very thick},
+    head/.style={box, fill=green!12, draw=green!50!black},
+    arr/.style={-{Stealth[length=2mm]}, thick},
+]
+% ---------------- left: original ViT-B/16 ----------------
+\node[font=\small\bfseries] (lt) at (0,0) {(a) Original ViT-B/16};
+\node[io,  below=4mm of lt] (l1) {RGB leaf image $224\times224\times3$};
+\node[io,  below=of l1] (l2) {Normalise (ImageNet mean / std)};
+\node[vit, below=of l2] (l3) {Patch embedding: Conv2d $3\to768$\\kernel $16$, stride $16$};
+\node[vit, below=of l3] (l4) {$14\times14=196$ patch tokens\\+ [CLS] token + position embedding};
+\node[vit, below=of l4, minimum height=16mm] (l5)
+     {Transformer encoder block $\times\,12$\\[2pt] $X \leftarrow X + \mathrm{MHSA}(\LN(X))$\\ $X \leftarrow X + \mathrm{MLP}(\LN(X))$};
+\node[io,  below=of l5] (l6) {LayerNorm $\to$ [CLS] token (768-d)};
+\node[head,below=of l6] (l7) {Linear head $768\to22$ $\to$ softmax};
+\foreach \a/\b in {l1/l2,l2/l3,l3/l4,l4/l5,l5/l6,l6/l7} \draw[arr] (\a) -- (\b);
+
+% ---------------- right: modified bit-plane ViT-Mamba ----------------
+\node[font=\small\bfseries] (rt) at (7.4,0) {(b) Modified: bit-plane ViT-Mamba};
+\node[io,   below=4mm of rt] (r1) {RGB leaf image $224\times224\times3$ (uint8, no normalisation)};
+\node[mod,  below=of r1] (r2) {Bit-plane split, top 4 bits per channel\\$b_{c,k}=\lfloor v_c/2^k\rfloor \bmod 2,\; k=4..7$ $\Rightarrow$ 12 binary planes};
+\node[mod,  below=of r2] (r3) {Patch embedding: Conv2d $12\to768$\\kernel 16, stride 8 (overlapping), RGB-folded init};
+\node[mod,  below=of r3] (r4) {$27\times27=729$ patch tokens + [CLS]\\+ position embedding (bicubic $14^2\to27^2$)};
+\node[mod,  below=of r4] (r5) {+ 4 learnable register tokens (spread evenly)\\Dropout $p=0.1$};
+\node[vit,  below=of r5, minimum height=9mm] (r6) {ViT encoder blocks 1--9\\(MHSA + MLP, ImageNet-pretrained)};
+\node[mamba,below=of r6] (r7)  {BiMamba-2 block \#1};
+\node[vit,  below=of r7] (r8)  {ViT encoder block 10};
+\node[mamba,below=of r8] (r9)  {BiMamba-2 block \#2};
+\node[vit,  below=of r9] (r10) {ViT encoder block 11};
+\node[mamba,below=of r10] (r11) {BiMamba-2 block \#3};
+\node[vit,  below=of r11] (r12) {ViT encoder block 12};
+\node[mamba,below=of r12] (r13) {BiMamba-2 block \#4};
+\node[io,   below=of r13] (r14) {LayerNorm $\to$ [CLS] token $f\in\mathbb{R}^{768}$};
+\node[head, below=6mm of r14, xshift=-1.45cm, text width=2.45cm] (r15a)
+     {Dropout + Linear\\$768\to22$, softmax};
+\node[head, below=6mm of r14, xshift=1.45cm, text width=2.45cm] (r15b)
+     {Standardise $\to$ PCA-12\\$\to$ RBF-SVM / QSVM};
+\foreach \a/\b in {r1/r2,r2/r3,r3/r4,r4/r5,r5/r6,r6/r7,r7/r8,r8/r9,r9/r10,r10/r11,r11/r12,r12/r13,r13/r14}
+    \draw[arr] (\a) -- (\b);
+\draw[arr] (r14.south) -- ++(0,-0.25) -| (r15a.north);
+\draw[arr] (r14.south) -- ++(0,-0.25) -| (r15b.north);
+
+\draw[decorate, decoration={brace, amplitude=5pt}, thick]
+    ([xshift=2mm]r6.north east) -- ([xshift=2mm]r13.south east)
+    node[midway, right=4mm, align=left, font=\scriptsize] {16-block\\hybrid\\encoder};
+
+% ---------------- legend ----------------
+\node[vit, text width=1cm, minimum height=4mm, below=10mm of l7, xshift=-1.9cm] (k1) {};
+\node[right=1mm of k1, font=\scriptsize] {pretrained ViT};
+\node[mod, text width=1cm, minimum height=4mm, below=2mm of k1] (k2) {};
+\node[right=1mm of k2, font=\scriptsize] {modified input / tokens};
+\node[mamba, text width=1cm, minimum height=4mm, below=2mm of k2] (k3) {};
+\node[right=1mm of k3, font=\scriptsize] {inserted Mamba block (new)};
+\node[head, text width=1cm, minimum height=4mm, below=2mm of k3] (k4) {};
+\node[right=1mm of k4, font=\scriptsize] {classifier};
+\end{tikzpicture}
+\caption{Layer flow of (a) the original ViT-B/16 and (b) the modified bit-plane
+ViT-Mamba (final configuration: 4 bit planes, stride-8 patches, 4 registers,
+dropout 0.1). Each inserted BiMamba-2 block is residual with a zero-initialised
+output projection, so at the start of training (b) computes exactly what the
+pretrained bit-plane ViT computes; training decides how much the Mamba path
+contributes. The 768-d [CLS] feature feeds either the linear head or the RBF-SVM.}
+\label{fig:flow}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+    font=\scriptsize,
+    box/.style={draw, rounded corners=2pt, text width=4.3cm, minimum height=6.5mm,
+                align=center, inner sep=2.5pt},
+    wide/.style={text width=7.2cm},
+    blk/.style={box, fill=blue!8, draw=blue!60!black},
+    scan/.style={box, fill=orange!30, draw=orange!70!black, thick},
+    io/.style={box, fill=gray!12},
+    sum/.style={draw, circle, inner sep=0pt, minimum size=5mm, font=\small},
+    arr/.style={-{Stealth[length=1.8mm]}, thick},
+]
+\node[io, wide]  (b0) at (0,0)    {Input tokens $U\in\mathbb{R}^{L\times768}$};
+\node[blk, wide] (b1) at (0,-1.0) {LayerNorm};
+\node[blk, wide] (b2) at (0,-2.0) {Linear in\_proj: $768\to3224$\\split $\to Z$ (1536), $XBC$ (1664), $\tilde\Delta$ (24 heads)};
+
+\node[font=\scriptsize\bfseries] at (-2.6,-3.05) {forward scan};
+\node[font=\scriptsize\bfseries] at ( 2.6,-3.05) {backward scan (own parameters)};
+
+\node[blk]  (f1) at (-2.6,-3.7) {Depthwise Conv1d ($k=4$) + SiLU};
+\node[blk]  (f2) at (-2.6,-4.7) {split $X,B,C$;\; $\Delta=\softplus(\tilde\Delta+b_\Delta)$};
+\node[scan] (f3) at (-2.6,-5.8) {SSD selective scan (Mamba-2)\\$h_t=e^{-\Delta_t a}\,h_{t-1}+\Delta_t\,x_t B_t^{\top}$};
+\node[blk]  (f4) at (-2.6,-6.9) {$y_t=h_t\,C_t + D\,x_t$};
+
+\node[blk]  (g1) at ( 2.6,-3.7) {Flip $\to$ Conv1d ($k=4$) + SiLU};
+\node[blk]  (g2) at ( 2.6,-4.7) {split $X,B,C$;\; $\Delta=\softplus(\tilde\Delta+b'_\Delta)$};
+\node[scan] (g3) at ( 2.6,-5.8) {SSD selective scan (Mamba-2)\\$h_t=e^{-\Delta_t a'}\,h_{t-1}+\Delta_t\,x_t B_t^{\top}$};
+\node[blk]  (g4) at ( 2.6,-6.9) {$y_t=h_t\,C_t + D'x_t$, flip back};
+
+\node[sum] (s1) at (0,-7.9) {$+$};
+\node[blk, wide] (n1) at (0,-8.9) {Gated RMSNorm: $\mathrm{RMSNorm}\big(Y\odot\SiLU(Z)\big)$};
+\node[blk, wide] (o1) at (0,-9.9) {Linear out\_proj $1536\to768$ (zero-init) + Dropout};
+\node[sum] (s2) at (0,-10.9) {$+$};
+\node[io, wide]  (out) at (0,-11.8) {Output tokens $\in\mathbb{R}^{L\times768}$};
+
+\draw[arr] (b0) -- (b1);
+\draw[arr] (b1) -- (b2);
+\draw[arr] (b2.south) -- ++(0,-0.3) -| node[pos=0.25,above]{$XBC,\tilde\Delta$} (f1.north);
+\draw[arr] (b2.south) -- ++(0,-0.3) -| (g1.north);
+\foreach \a/\b in {f1/f2,f2/f3,f3/f4,g1/g2,g2/g3,g3/g4} \draw[arr] (\a) -- (\b);
+\draw[arr] (f4.south) |- (s1.west);
+\draw[arr] (g4.south) |- (s1.east);
+\draw[arr] (s1) -- (n1);
+\draw[arr] (n1) -- (o1);
+\draw[arr] (o1) -- (s2);
+\draw[arr] (s2) -- (out);
+% gate path Z
+\draw[arr] (b2.west) -- (-5.6,-2.0) |- node[pos=0.25,left]{$Z$} (n1.west);
+% residual
+\draw[arr] (b0.east) -- (5.6,0) |- node[pos=0.25,right]{residual} (s2.east);
+\end{tikzpicture}
+\caption{Inserted bidirectional Mamba-2 block (\texttt{BiMamba2Block}):
+$d_{\text{model}}=768$, inner width $1536$, 24 heads of size 64, state size $N=64$,
+scan chunk 32. The forward and backward scans have separate convolution,
+$\Delta$ bias, decay $a=e^{A_{\log}}$ and skip $D$. The scan runs in fp32.}
+\label{fig:mamba}
+\end{figure}
+
+%==========================================================================
+\section{Algorithms}
+%==========================================================================
+
+\begin{algorithm}[H]
+\caption{Bit-plane ViT-Mamba forward pass}
+\label{alg:forward}
+\begin{algorithmic}[1]
+\Require image $I\in\{0,\dots,255\}^{3\times224\times224}$; bit planes $P=4$; patch stride $s=8$;
+         insertion set $\mathcal{I}=\{9,10,11,12\}$; registers $R=4$
+\Ensure class logits $z\in\mathbb{R}^{22}$ and feature $f\in\mathbb{R}^{768}$
+\State $B_{c,k}\gets \lfloor I_c/2^k\rfloor \bmod 2$ \quad for $c\in\{R,G,B\}$, $k\in\{8-P,\dots,7\}$
+       \Comment{$3P=12$ binary planes}
+\State $X\gets \mathrm{Conv2d}_{16\times16,\,\text{stride } s}(B)$, flattened to $729$ tokens $\in\mathbb{R}^{729\times768}$
+\State $X\gets [\,x_{\text{cls}};X\,]+E_{\text{pos}}$ \Comment{$E_{\text{pos}}$ resized bicubically to $27\times27$}
+\State insert $R$ register tokens evenly between the patch tokens; $X\gets\mathrm{Dropout}(X)$
+\For{$\ell=1$ \textbf{to} $12$}
+    \State $X\gets X+\mathrm{MHSA}_\ell(\LN(X))$;\quad $X\gets X+\mathrm{MLP}_\ell(\LN(X))$ \Comment{pretrained ViT block}
+    \If{$\ell\in\mathcal{I}$}
+        \State $X\gets \textsc{BiMamba2}_\ell(X)$ \Comment{Algorithm~\ref{alg:mamba}}
+    \EndIf
+\EndFor
+\State $f\gets \LN(X)_{\text{cls}}$
+\State $z\gets W_h\,\mathrm{Dropout}(f)+b_h$
+\State \Return $z,\ f$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{Bidirectional Mamba-2 block (\textsc{BiMamba2})}
+\label{alg:mamba}
+\begin{algorithmic}[1]
+\Function{BiMamba2}{$U\in\mathbb{R}^{L\times768}$}
+    \State $[\,Z,\ XBC,\ \tilde\Delta\,]\gets W_{\text{in}}\,\LN(U)$
+    \State $Y\gets \Call{Scan}{XBC,\tilde\Delta,\text{fwd}} + \mathrm{Flip}\big(\Call{Scan}{\mathrm{Flip}(XBC),\mathrm{Flip}(\tilde\Delta),\text{bwd}}\big)$
+    \State $Y\gets \mathrm{RMSNorm}\big(Y\odot\SiLU(Z)\big)$
+    \State \Return $U+\mathrm{Dropout}(W_{\text{out}}Y)$ \Comment{$W_{\text{out}}=0$ at init $\Rightarrow$ identity}
+\EndFunction
+\Statex
+\Function{Scan}{$XBC,\tilde\Delta,d$}
+    \State $XBC\gets\SiLU(\mathrm{Conv1d}^{(d)}_{k=4}(XBC))$;\quad split into $X\in\mathbb{R}^{L\times24\times64}$, $B,C\in\mathbb{R}^{L\times64}$
+    \State $\Delta\gets\softplus(\tilde\Delta+b^{(d)}_\Delta)$;\quad $a\gets\exp(A^{(d)}_{\log})$
+    \For{each head $j=1,\dots,24$}
+        \State $h_0^j\gets 0\in\mathbb{R}^{64\times64}$
+        \For{$t=1$ \textbf{to} $L$}
+            \State $h_t^j\gets e^{-\Delta_t^j a^j}\,h_{t-1}^j+\Delta_t^j\,x_t^j B_t^{\top}$ \Comment{input-dependent (selective) decay}
+            \State $y_t^j\gets h_t^j\,C_t + D^{(d)}_j\,x_t^j$
+        \EndFor
+    \EndFor
+    \State \Return $Y$
+    \Comment{implemented as the chunked SSD form (chunks of 32), equal to this recurrence}
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{Background-robust training of ViT-Mamba}
+\label{alg:train}
+\begin{algorithmic}[1]
+\Require training leaves $(I_i,M_i,y_i)$ with SAM leaf masks $M_i$; epochs $E=30$;
+         consistency weight $\lambda=1$; $p_{\text{rand}}=0.7$, $p_{\text{flat}}=0.25$
+\Ensure trained parameters $\theta^\star$
+\State initialise from ImageNet ViT-B/16 (bit-plane conv folded from RGB weights);
+       Mamba blocks and registers new, $W_{\text{out}}=0$
+\State AdamW (weight decay 0.05), OneCycle schedule; peak learning rates: backbone $2\cdot10^{-5}$,
+       patch embedding and head $2\cdot10^{-4}$, Mamba blocks and registers $2\cdot10^{-5}$;
+       dropout $0.1$
+\For{epoch $=1$ \textbf{to} $E$}
+    \For{each mini-batch of 8 leaves drawn with probability $\propto 1/n_{y}$ (class-balanced, $2N$ draws per epoch)}
+        \State view $A$: leaf pasted on a random background with prob.\ $p_{\text{rand}}$, else the original photo
+        \State view $B$: leaf pasted on the flat backdrop with prob.\ $p_{\text{flat}}$, else another random background
+        \State apply the \emph{same} crop, flip, rotation and colour jitter to $A$ and $B$
+        \State $z_A,z_B\gets$ \Call{ViTMamba}{$A$}, \Call{ViTMamba}{$B$} \Comment{Algorithm~\ref{alg:forward}}
+        \State $\mathcal{L}\gets \tfrac12\big[\mathrm{CE}_{0.1}(z_A,y)+\mathrm{CE}_{0.1}(z_B,y)\big]
+               +\lambda\cdot\tfrac12\big[\mathrm{KL}(p_A\Vert p_B)+\mathrm{KL}(p_B\Vert p_A)\big]$
+        \State backpropagate; every 2 mini-batches clip $\lVert\nabla\rVert\le1$ and take an optimiser step
+    \EndFor
+    \State $v\gets\tfrac12\big[\text{acc}(\text{val})+\text{acc}(\text{val, random backgrounds})\big]$;
+           keep $\theta^\star\gets\theta$ if $v$ is the best so far
+\EndFor
+\State \Return $\theta^\star$ \Comment{test set used once, after training}
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{RBF-SVM classifier on ViT-Mamba features}
+\label{alg:rbf}
+\begin{algorithmic}[1]
+\Require trained $\theta^\star$; train / val / test images
+\Ensure test predictions
+\State $F_{\text{split}}\gets\{f(\theta^\star,I)\}$ for every image in each split \Comment{768-d [CLS], Algorithm~\ref{alg:forward}}
+\State fit on $F_{\text{train}}$ only: standardise $\to$ PCA to 12 dimensions $\to$ min-max scale to $[0,1]$; apply to all splits
+\For{$C\in\{0.1,1,10,100\}$, $\gamma\in\{\text{scale},0.01,0.1,1\}$}
+    \State train SVC with $K(x,x')=\exp\!\big(-\gamma\lVert x-x'\rVert^2\big)$ on train; record val accuracy
+\EndFor
+\State $(C^\star,\gamma^\star)\gets$ best on val \Comment{$\gamma=\text{scale}=1/(d\,\mathrm{Var}[X])$}
+\State refit with $(C^\star,\gamma^\star)$; predict the test split once
+\State \Return predictions
+\Comment{QSVM: same pipeline with $K(x,x')=\lvert\langle\phi(x)|\phi(x')\rangle\rvert^2$, 12-qubit ZZ feature map}
+\end{algorithmic}
+\end{algorithm}
+
+%==========================================================================
+\section{Results of the final ViT-Mamba}
+%==========================================================================
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Classifier on ViT-Mamba features & Class acc. & Species acc. & Healthy/diseased & Missed & False alarms \\
+\midrule
+Linear head          & 94.68\% & 98.08\% & 96.31\% & 19/335 & 6/342 \\
+RBF-SVM ($C=1$, $\gamma=$ scale) & 94.53\% & 97.93\% & 96.31\% & 20/335 & 5/342 \\
+QSVM (ZZ kernel, 12 qubits)       & 94.68\% & 98.08\% & 96.16\% & 21/335 & 5/342 \\
+\bottomrule
+\end{tabular}
+\caption{Test set (677 images, 22 classes) for the final ViT-Mamba (4 bit planes,
+stride 8, balanced sampler $\times2$, dropout 0.1). On unseen real-photo
+backgrounds the linear head reaches 69.1\%.}
+\end{table}
+
+\end{document}

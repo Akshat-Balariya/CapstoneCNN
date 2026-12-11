@@ -1,0 +1,74 @@
+{
+"class_distribution.png": [
+1050,
+990
+],
+"cluster_validity.png": [
+4056,
+779
+],
+"confusion_final.png": [
+2200,
+1088
+],
+"eq_bitplane.png": [
+970,
+169
+],
+"eq_delta.png": [
+885,
+83
+],
+"eq_fold.png": [
+280,
+81
+],
+"eq_loss.png": [
+1406,
+81
+],
+"eq_qsvm.png": [
+628,
+85
+],
+"eq_rbf.png": [
+719,
+80
+],
+"eq_ssm.png": [
+1257,
+98
+],
+"eq_state.png": [
+304,
+90
+],
+"flow_diagram.png": [
+1302,
+1670
+],
+"gradcam_examples.png": [
+1560,
+1176
+],
+"mamba_block.png": [
+1271,
+1162
+],
+"roc.png": [
+2720,
+1700
+],
+"samples.jpg": [
+868,
+518
+],
+"training_curves.png": [
+2880,
+792
+],
+"umap_2d.png": [
+4125,
+820
+]
+}

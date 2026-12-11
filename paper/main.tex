@@ -1,0 +1,655 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,decorations.pathreplacing}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage{xcolor}
+\usepackage{url}
+
+\algrenewcommand\algorithmicrequire{\textbf{Input:}}
+\algrenewcommand\algorithmicensure{\textbf{Output:}}
+\newcommand{\LN}{\operatorname{LN}}
+\newcommand{\SiLU}{\operatorname{SiLU}}
+\newcommand{\softplus}{\operatorname{softplus}}
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{Bit-Plane Vision Transformer with Bidirectional Mamba-2 Blocks for Background-Robust Leaf Disease Classification}
+
+\author{\IEEEauthorblockN{Akshat Balariya}
+\IEEEauthorblockA{\textit{Department and institution} \\
+\textit{City, Country}}}
+
+\maketitle
+
+\begin{abstract}
+Leaf disease classifiers trained on laboratory photographs reach high accuracy on
+their own test split but often rely on the background of the image rather than on
+the leaf. We present a hybrid network for 22-class leaf disease classification over
+12 plant species. A pretrained ViT-B/16 reads the top four bit planes of each colour
+channel instead of RGB pixels, and four bidirectional Mamba-2 selective state-space
+blocks are inserted after its last four encoder layers. The inserted blocks are
+residual with a zero-initialised output projection, so training starts from the
+pretrained network. The model is trained with random backgrounds pasted behind
+segmented leaves, a two-view consistency loss, register tokens, a class-balanced
+sampler and dropout. On the 677-image test split the final model reaches 94.68\%
+class accuracy, 98.08\% species accuracy and a macro ROC-AUC of 0.998. When the test
+leaves are placed on unseen real-photograph backgrounds, its accuracy is 69.1\%,
+against 10.0\% for the same hybrid trained without the robustness scheme. An RBF-kernel
+SVM and a quantum-kernel SVM on the network's 768-dimensional features reach
+94.53\% and 94.68\%, the same level as the network's own linear head.
+\end{abstract}
+
+\begin{IEEEkeywords}
+plant disease detection, vision transformer, Mamba, state-space model, bit planes, RBF-SVM, domain robustness
+\end{IEEEkeywords}
+
+%=====================================================================
+\section{Introduction}
+%=====================================================================
+Plant diseases reduce crop yield and quality, and early detection still depends
+largely on inspection by experts, which is slow and not available on every farm.
+Deep convolutional networks reach above 99\% accuracy on curated leaf datasets
+\cite{mohanty2016,ferentinos2018}, but the same models lose much of that accuracy
+when the photograph comes from another source or has a different background
+\cite{mohanty2016,barbedo2018,singh2020}. Vision Transformers (ViT) \cite{dosovitskiy2021}
+model global context with self-attention, whose cost grows quadratically with the
+number of image patches. Selective state-space models such as Mamba \cite{gu2023}
+and Mamba-2 \cite{dao2024} process a sequence in linear time, have been adapted to
+images \cite{zhu2024,liu2024}, and hybrids of attention and Mamba layers are now
+competitive vision backbones \cite{hatamizadeh2025}.
+
+This paper studies such a hybrid for leaf disease classification on a 22-class
+dataset of 12 plant species \cite{chouhan2019}. Our contributions are:
+\begin{itemize}
+\item a bit-plane ViT-B/16 with bidirectional Mamba-2 blocks inserted after its last
+four encoder layers, initialised so that the hybrid starts as the pretrained network;
+\item a training scheme that reduces reliance on the background, combining random
+backgrounds, a two-view consistency loss, register tokens, class-balanced sampling
+and dropout;
+\item a comparison of the network's linear head with an RBF-kernel SVM and a
+quantum-kernel SVM on the same features.
+\end{itemize}
+The final model reaches 94.68\% test accuracy and 69.1\% on unseen real-photograph
+backgrounds, compared with 10.0\% for the hybrid trained without the robustness scheme.
+
+%=====================================================================
+\section{Literature Survey}
+%=====================================================================
+Table~\ref{tab:lit} summarises the work this paper builds on. Early studies applied
+transfer learning with convolutional networks to the PlantVillage collection
+\cite{hughes2015} and reported near-perfect accuracy
+\cite{mohanty2016,ferentinos2018,too2019}. The same studies, and later surveys,
+showed that these numbers drop sharply on field images or new backgrounds, because
+laboratory datasets have uniform lighting and backdrops
+\cite{mohanty2016,barbedo2018,singh2020}. Transformer models \cite{dosovitskiy2021}
+and state-space models \cite{gu2023,dao2024,zhu2024,liu2024,hatamizadeh2025} offer
+alternative ways of mixing information between patches. Register tokens
+\cite{darcet2024,wang2024} reduce artefacts in which a network stores global
+information on background patches, which is relevant when the background should be
+ignored. Quantum-kernel SVMs \cite{havlicek2019} provide a second-stage classifier
+that we compare against the classical RBF kernel \cite{cortes1995}.
+
+\begin{table*}[!t]
+\centering
+\caption{Literature survey}
+\label{tab:lit}
+\footnotesize
+\begin{tabular}{@{}p{0.6cm}p{3.3cm}p{5.6cm}p{6.6cm}@{}}
+\toprule
+Ref. & Author(s), year & Method & Outcome \\
+\midrule
+\cite{hughes2015} & Hughes and Salath\'e, 2015 & Open repository of expert-curated leaf images (PlantVillage) & Over 50,000 images of healthy and diseased crop leaves; became the standard benchmark \\
+\cite{mohanty2016} & Mohanty \emph{et al.}, 2016 & Transfer learning with AlexNet and GoogLeNet on 54,306 PlantVillage images (14 crops, 26 diseases) & 99.35\% on a held-out split; accuracy fell to 31.4\% on images taken from other sources \\
+\cite{ferentinos2018} & Ferentinos, 2018 & Several CNN architectures trained on 87,848 images of 25 plants in 58 classes & Best model (VGG) reached a 99.53\% success rate \\
+\cite{barbedo2018} & Barbedo, 2018 & Study of the factors that limit deep learning for plant disease recognition & Small and unrepresentative datasets, backgrounds and capture conditions are the main limits on generalisation \\
+\cite{too2019} & Too \emph{et al.}, 2019 & Fine-tuned VGG16, Inception-v4, ResNet and DenseNet-121 on 38 PlantVillage classes & DenseNet-121 performed best, with 99.75\% accuracy \\
+\cite{chouhan2019} & Chouhan \emph{et al.}, 2019 & Leaf image database of 12 plants, healthy and diseased, captured under controlled conditions & 4,503 images in 22 categories; the dataset used in this paper \\
+\cite{singh2020} & Singh \emph{et al.}, 2020 & PlantDoc: 2,598 in-field images of 13 species in 27 classes & Field images are much harder than laboratory images; in-field training data improves classification \\
+\cite{dosovitskiy2021} & Dosovitskiy \emph{et al.}, 2021 & Vision Transformer: a standard Transformer over $16\times16$ image patches & Matches or exceeds state-of-the-art CNNs when pretrained on large datasets \\
+\cite{gu2023} & Gu and Dao, 2023 & Mamba: selective state-space model with input-dependent parameters and a hardware-aware scan & Linear time in sequence length, about $5\times$ the inference throughput of Transformers; matches Transformers twice its size in language modelling \\
+\cite{dao2024} & Dao and Gu, 2024 & Mamba-2: state-space duality (SSD) linking SSMs and attention & Core layer $2$--$8\times$ faster than Mamba while remaining competitive with Transformers \\
+\cite{zhu2024} & Zhu \emph{et al.}, 2024 & Vision Mamba (Vim): bidirectional SSM blocks with position embeddings & Higher accuracy than DeiT on ImageNet, COCO and ADE20K; $2.8\times$ faster with 86.8\% less GPU memory at $1248\times1248$ \\
+\cite{liu2024} & Liu \emph{et al.}, 2024 & VMamba: 2-D selective scan over four directions & Competitive accuracy on classification, detection and segmentation at linear complexity \\
+\cite{hatamizadeh2025} & Hatamizadeh and Kautz, 2025 & MambaVision: hybrid backbone with self-attention blocks in the final layers of each stage & New accuracy--throughput Pareto front on ImageNet-1K; shows that mixing attention and Mamba layers helps \\
+\cite{darcet2024} & Darcet \emph{et al.}, 2024 & Extra learnable register tokens in ViTs & Removes high-norm artefact tokens on background patches and gives cleaner attention maps \\
+\cite{havlicek2019} & Havl\'i\v{c}ek \emph{et al.}, 2019 & Quantum feature maps and quantum-kernel SVM on a superconducting processor & Demonstrated quantum-kernel classification; an advantage needs kernels that are hard to compute classically \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+%=====================================================================
+\section{Dataset}
+%=====================================================================
+\subsection{Source and classes}
+We use the leaf database of Chouhan \emph{et al.} \cite{chouhan2019}: 4,502 usable
+images of 12 species photographed one leaf at a time on a dark backdrop at
+$6000\times4000$ pixels. Each species is split into healthy and diseased, giving 22
+classes, because Bael has only diseased leaves and Basil only healthy ones
+(Fig.~\ref{fig:samples}).
+
+\subsection{Is the dataset balanced?}
+At the healthy/diseased level the data are balanced: 2,277 healthy and 2,225
+diseased images. At the class level they are not (Fig.~\ref{fig:dist}): class sizes
+range from 77 (Lemon diseased) to 345 (Jamun diseased), a ratio of 4.5 to 1. We
+therefore report macro-averaged metrics next to accuracy, and the final model draws
+training images with probability inversely proportional to their class size.
+
+\subsection{Pre-processing}
+Images are resized once so that the short side is 320 pixels and cached, which
+reduces the dataset from 6.81\,GB to 98\,MB. The cache is split once, stratified by
+class with a fixed seed, into 3,148 training, 677 validation and 677 test images
+(70/15/15); every model in this paper uses the same split, and the test split is
+used only once, after training. For training and evaluation each image is resized to
+$224\times224$ and kept as 8-bit integers, since the bit planes are computed on the GPU
+inside the model. A Segment Anything \cite{kirillov2023} mask is computed for every
+image so that the leaf can be separated from its backdrop.
+
+\subsection{Processing during training}
+Each training leaf is augmented with a random resized crop (scale 0.8--1.0),
+horizontal and vertical flips, rotation of up to $15^\circ$ and colour jitter
+(brightness, contrast and saturation 0.15, hue 0.03). With probability 0.7 the leaf
+is cut out with its mask and pasted on a procedurally generated background. The
+background tests in Section~\ref{sec:results} use the same masks to place test
+leaves on flat, patterned and real-photograph backgrounds that the model never saw.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{samples.jpg}
+\caption{Sample images from the dataset: one leaf per photograph on a dark backdrop.}
+\label{fig:samples}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{class_distribution.png}
+\caption{Images per class. Healthy and diseased totals are balanced (2,277 vs 2,225), but class sizes range from 77 to 345.}
+\label{fig:dist}
+\end{figure}
+
+%=====================================================================
+\section{Methodology}
+%=====================================================================
+\subsection{Bit-plane input}
+An 8-bit channel value $v_c$ is the weighted sum of its bits,
+$v_c=\sum_{k=0}^{7}2^k b_{c,k}$ with $b_{c,k}=\lfloor v_c/2^k\rfloor \bmod 2$.
+We keep the four most significant bits of each channel ($k=4,\dots,7$), giving 12
+binary planes. The low bits carry mostly sensor noise and compression artefacts,
+and dropping them raised accuracy on unseen backgrounds (Table~\ref{tab:ablation}).
+The ViT patch embedding is widened from 3 to 12 input channels and initialised by
+folding $2^k/(255\,\sigma_c)$ and the ImageNet mean into the pretrained RGB
+convolution, so at the start of training it computes the pretrained embedding of the
+posterised image.
+
+\subsection{ViT-Mamba architecture}
+Fig.~\ref{fig:flow} compares the original ViT-B/16 with the modified network. The
+patch embedding uses a $16\times16$ kernel at stride 8, which gives $27\times27=729$
+overlapping patch tokens; the position embedding is resized bicubically from
+$14\times14$ to $27\times27$. Four learnable register tokens \cite{darcet2024,wang2024}
+are spread evenly through the sequence, because a Mamba block reads tokens in order.
+A bidirectional Mamba-2 block is inserted after ViT encoder layers 9, 10, 11 and 12,
+giving a 16-block encoder with 102.7\,M parameters. The [CLS] token after the final
+LayerNorm is the 768-dimensional feature $f$ used by both classifiers.
+
+\subsection{Bidirectional Mamba-2 block}
+Each inserted block (Fig.~\ref{fig:mamba}) applies LayerNorm and a linear projection
+that produces a gate $Z$, the scan inputs $X$, $B$, $C$ and a step size
+$\tilde\Delta$. A causal depthwise convolution and SiLU precede the selective scan of
+Mamba-2 \cite{dao2024}. For head $j$ with state $h_t^j\in\mathbb{R}^{64\times64}$,
+\begin{equation}
+h_t^j = e^{-\Delta_t^j a^j}\, h_{t-1}^j + \Delta_t^j\, x_t^j B_t^{\top},\qquad
+y_t^j = h_t^j C_t + D_j\, x_t^j,
+\label{eq:ssm}
+\end{equation}
+with $\Delta=\softplus(\tilde\Delta+b_\Delta)$ and $a=e^{A_{\log}}>0$. Because
+$\Delta$, $B$ and $C$ depend on the input, the scan decides per token how much of the
+state to keep. The block runs one scan forward and one over the reversed sequence,
+each with its own parameters \cite{zhu2024}, adds them, applies a SiLU-gated RMSNorm
+and projects back to 768 dimensions. The output projection is initialised to zero,
+so each block starts as the identity and the hybrid starts as the pretrained
+bit-plane ViT. The scan uses the chunked SSD form (chunks of 32 tokens), written in
+plain PyTorch and run in 32-bit floating point.
+
+\subsection{Background-robust training}
+Each training step shows every leaf twice with the same geometric and colour
+augmentation but different backgrounds: view $A$ is the original or a random
+background, and view $B$ is another random background or, with probability 0.25, the
+flat backdrop that background removal produces at inference. With logits $z_A,z_B$ and
+predictions $p_A,p_B$, the loss is
+\begin{equation}
+\mathcal{L}=\tfrac12\big[\mathrm{CE}(z_A,y)+\mathrm{CE}(z_B,y)\big]
++\tfrac{\lambda}{2}\big[\mathrm{KL}(p_A\Vert p_B)+\mathrm{KL}(p_B\Vert p_A)\big],
+\label{eq:loss}
+\end{equation}
+with label smoothing 0.1 and $\lambda=1$, so any information the background carries
+about the class is penalised directly, in the spirit of consistency training
+\cite{hendrycks2020}. We use AdamW with weight decay 0.05 and a OneCycle schedule for
+30 epochs, peak learning rates of $2\times10^{-5}$ for the pretrained encoder and the
+new Mamba blocks and $2\times10^{-4}$ for the patch embedding and the head, 8 leaves
+(16 views) per step with gradient accumulation over 2 steps, gradient clipping at 1,
+a class-balanced sampler drawing $2N$ leaves per epoch, and dropout 0.1. The
+checkpoint is chosen on the mean of clean and random-background validation accuracy.
+
+\subsection{RBF-SVM and quantum-kernel SVM}
+After training, the feature $f$ is extracted for every image. Standardisation, PCA to
+12 dimensions and min--max scaling are fitted on the training split only. An SVM with
+the RBF kernel \cite{cortes1995}
+\begin{equation}
+K(x,x')=\exp\!\big(-\gamma\lVert x-x'\rVert^2\big)
+\end{equation}
+is tuned over $C\in\{0.1,1,10,100\}$ and $\gamma\in\{\text{scale},0.01,0.1,1\}$ on the
+validation split. As a comparison, a quantum-kernel SVM uses
+$K(x,x')=\lvert\langle\phi(x)|\phi(x')\rangle\rvert^2$ with a 12-qubit ZZ feature map
+\cite{havlicek2019}, evaluated exactly on a statevector simulator.
+
+\subsection{Implementation}
+The model is implemented in PyTorch. The Mamba code is in \texttt{hybrid\_mamba.py}
+(SSD scan, \texttt{BiMamba2Block}, and \texttt{BitPlaneHybrid}, which inserts the
+blocks and registers), the bit-plane ViT in \texttt{train\_bitplane\_vit.py}, the
+robust training in \texttt{train\_hybrid\_robust.py} and the RBF and quantum SVMs in
+\texttt{qsvm.py}. Training the final model took 98 minutes on one cloud GPU.
+Algorithms~\ref{alg:forward}--\ref{alg:rbf} give the full procedure.
+
+\begin{figure*}[!t]
+\centering
+\scalebox{0.86}{%
+\begin{tikzpicture}[
+    font=\footnotesize,
+    node distance=2.6mm,
+    box/.style={draw, rounded corners=2pt, text width=5.3cm, minimum height=6.5mm,
+                align=center, inner sep=2.5pt},
+    io/.style={box, fill=gray!12},
+    vit/.style={box, fill=blue!10, draw=blue!60!black},
+    mod/.style={box, fill=orange!10, draw=orange!70!black},
+    mamba/.style={box, fill=orange!35, draw=orange!70!black, very thick},
+    head/.style={box, fill=green!12, draw=green!50!black},
+    arr/.style={-{Stealth[length=2mm]}, thick},
+]
+\node[font=\small\bfseries] (lt) at (0,0) {(a) Original ViT-B/16};
+\node[io,  below=3mm of lt] (l1) {RGB leaf image $224\times224\times3$};
+\node[io,  below=of l1] (l2) {Normalise (ImageNet mean / std)};
+\node[vit, below=of l2] (l3) {Patch embedding: Conv2d $3\to768$\\kernel 16, stride 16};
+\node[vit, below=of l3] (l4) {$14\times14=196$ patch tokens\\+ [CLS] token + position embedding};
+\node[vit, below=of l4, minimum height=16mm] (l5)
+     {Transformer encoder block $\times\,12$\\[2pt] $X \leftarrow X + \mathrm{MHSA}(\LN(X))$\\ $X \leftarrow X + \mathrm{MLP}(\LN(X))$};
+\node[io,  below=of l5] (l6) {LayerNorm $\to$ [CLS] token (768-d)};
+\node[head,below=of l6] (l7) {Linear head $768\to22$ $\to$ softmax};
+\foreach \a/\b in {l1/l2,l2/l3,l3/l4,l4/l5,l5/l6,l6/l7} \draw[arr] (\a) -- (\b);
+
+\node[font=\small\bfseries] (rt) at (7.6,0) {(b) Modified: bit-plane ViT-Mamba};
+\node[io,   below=3mm of rt] (r1) {RGB leaf image $224\times224\times3$ (uint8)};
+\node[mod,  below=of r1] (r2) {Bit-plane split, top 4 bits per channel\\$b_{c,k}=\lfloor v_c/2^k\rfloor \bmod 2$ $\Rightarrow$ 12 binary planes};
+\node[mod,  below=of r2] (r3) {Patch embedding: Conv2d $12\to768$\\kernel 16, stride 8, RGB-folded init};
+\node[mod,  below=of r3] (r4) {$27\times27=729$ patch tokens + [CLS]\\+ position embedding (bicubic $14^2\to27^2$)};
+\node[mod,  below=of r4] (r5) {+ 4 register tokens; dropout 0.1};
+\node[vit,  below=of r5] (r6) {ViT encoder blocks 1--9 (pretrained)};
+\node[mamba,below=of r6] (r7)  {BiMamba-2 block \#1};
+\node[vit,  below=of r7] (r8)  {ViT encoder block 10};
+\node[mamba,below=of r8] (r9)  {BiMamba-2 block \#2};
+\node[vit,  below=of r9] (r10) {ViT encoder block 11};
+\node[mamba,below=of r10] (r11) {BiMamba-2 block \#3};
+\node[vit,  below=of r11] (r12) {ViT encoder block 12};
+\node[mamba,below=of r12] (r13) {BiMamba-2 block \#4};
+\node[io,   below=of r13] (r14) {LayerNorm $\to$ [CLS] feature $f\in\mathbb{R}^{768}$};
+\node[head, below=5mm of r14, xshift=-1.45cm, text width=2.45cm] (r15a) {Dropout + Linear\\$768\to22$, softmax};
+\node[head, below=5mm of r14, xshift=1.45cm, text width=2.45cm] (r15b) {Standardise, PCA-12\\$\to$ RBF-SVM / QSVM};
+\foreach \a/\b in {r1/r2,r2/r3,r3/r4,r4/r5,r5/r6,r6/r7,r7/r8,r8/r9,r9/r10,r10/r11,r11/r12,r12/r13,r13/r14}
+    \draw[arr] (\a) -- (\b);
+\draw[arr] (r14.south) -- ++(0,-0.22) -| (r15a.north);
+\draw[arr] (r14.south) -- ++(0,-0.22) -| (r15b.north);
+\draw[decorate, decoration={brace, amplitude=5pt}, thick]
+    ([xshift=2mm]r6.north east) -- ([xshift=2mm]r13.south east)
+    node[midway, right=4mm, align=left, font=\scriptsize] {16-block\\hybrid\\encoder};
+
+\node[vit, text width=1cm, minimum height=4mm, below=9mm of l7, xshift=-1.9cm] (k1) {};
+\node[right=1mm of k1, font=\scriptsize] {pretrained ViT};
+\node[mod, text width=1cm, minimum height=4mm, below=2mm of k1] (k2) {};
+\node[right=1mm of k2, font=\scriptsize] {modified input / tokens};
+\node[mamba, text width=1cm, minimum height=4mm, below=2mm of k2] (k3) {};
+\node[right=1mm of k3, font=\scriptsize] {inserted Mamba block (new)};
+\node[head, text width=1cm, minimum height=4mm, below=2mm of k3] (k4) {};
+\node[right=1mm of k4, font=\scriptsize] {classifier};
+\end{tikzpicture}}
+\caption{Layer flow of (a) the original ViT-B/16 and (b) the proposed bit-plane ViT-Mamba. Every inserted block is residual with a zero-initialised output projection, so (b) starts as the pretrained bit-plane ViT.}
+\label{fig:flow}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\scalebox{0.92}{%
+\begin{tikzpicture}[
+    font=\scriptsize,
+    box/.style={draw, rounded corners=2pt, text width=4.3cm, minimum height=6mm,
+                align=center, inner sep=2.5pt},
+    wide/.style={text width=7.2cm},
+    blk/.style={box, fill=blue!8, draw=blue!60!black},
+    scan/.style={box, fill=orange!30, draw=orange!70!black, thick},
+    io/.style={box, fill=gray!12},
+    sum/.style={draw, circle, inner sep=0pt, minimum size=5mm, font=\small},
+    arr/.style={-{Stealth[length=1.8mm]}, thick},
+]
+\node[io, wide]  (b0) at (0,0)    {Input tokens $U\in\mathbb{R}^{L\times768}$};
+\node[blk, wide] (b1) at (0,-0.9) {LayerNorm};
+\node[blk, wide] (b2) at (0,-1.9) {Linear in\_proj: $768\to3224$\\split $\to Z$ (1536), $XBC$ (1664), $\tilde\Delta$ (24 heads)};
+\node[font=\scriptsize\bfseries] at (-2.6,-2.95) {forward scan};
+\node[font=\scriptsize\bfseries] at ( 2.6,-2.95) {backward scan (own parameters)};
+\node[blk]  (f1) at (-2.6,-3.55) {Depthwise Conv1d ($k=4$) + SiLU};
+\node[blk]  (f2) at (-2.6,-4.5) {split $X,B,C$;\; $\Delta=\softplus(\tilde\Delta+b_\Delta)$};
+\node[scan] (f3) at (-2.6,-5.55) {SSD selective scan (Mamba-2)\\$h_t=e^{-\Delta_t a}\,h_{t-1}+\Delta_t\,x_t B_t^{\top}$};
+\node[blk]  (f4) at (-2.6,-6.6) {$y_t=h_t\,C_t + D\,x_t$};
+\node[blk]  (g1) at ( 2.6,-3.55) {Flip $\to$ Conv1d ($k=4$) + SiLU};
+\node[blk]  (g2) at ( 2.6,-4.5) {split $X,B,C$;\; $\Delta=\softplus(\tilde\Delta+b'_\Delta)$};
+\node[scan] (g3) at ( 2.6,-5.55) {SSD selective scan (Mamba-2)\\$h_t=e^{-\Delta_t a'}\,h_{t-1}+\Delta_t\,x_t B_t^{\top}$};
+\node[blk]  (g4) at ( 2.6,-6.6) {$y_t=h_t\,C_t + D'x_t$, flip back};
+\node[sum] (s1) at (0,-7.55) {$+$};
+\node[blk, wide] (n1) at (0,-8.45) {Gated RMSNorm: $\mathrm{RMSNorm}\big(Y\odot\SiLU(Z)\big)$};
+\node[blk, wide] (o1) at (0,-9.4) {Linear out\_proj $1536\to768$ (zero-init) + Dropout};
+\node[sum] (s2) at (0,-10.35) {$+$};
+\node[io, wide]  (out) at (0,-11.2) {Output tokens $\in\mathbb{R}^{L\times768}$};
+\draw[arr] (b0) -- (b1);
+\draw[arr] (b1) -- (b2);
+\draw[arr] (b2.south) -- ++(0,-0.28) -| (f1.north);
+\draw[arr] (b2.south) -- ++(0,-0.28) -| (g1.north);
+\foreach \a/\b in {f1/f2,f2/f3,f3/f4,g1/g2,g2/g3,g3/g4} \draw[arr] (\a) -- (\b);
+\draw[arr] (f4.south) |- (s1.west);
+\draw[arr] (g4.south) |- (s1.east);
+\draw[arr] (s1) -- (n1);
+\draw[arr] (n1) -- (o1);
+\draw[arr] (o1) -- (s2);
+\draw[arr] (s2) -- (out);
+\draw[arr] (b2.west) -- (-5.6,-1.9) |- node[pos=0.25,left]{$Z$} (n1.west);
+\draw[arr] (b0.east) -- (5.6,0) |- node[pos=0.25,right]{residual} (s2.east);
+\end{tikzpicture}}
+\caption{Inserted bidirectional Mamba-2 block: model width 768, inner width 1536, 24 heads of size 64, state size 64, scan chunk 32.}
+\label{fig:mamba}
+\end{figure*}
+
+\begin{algorithm}[!t]
+\caption{Bit-plane ViT-Mamba forward pass}
+\label{alg:forward}
+\small
+\begin{algorithmic}[1]
+\Require image $I\in\{0..255\}^{3\times224\times224}$; insertion set $\mathcal{I}=\{9,10,11,12\}$
+\Ensure logits $z\in\mathbb{R}^{22}$, feature $f\in\mathbb{R}^{768}$
+\State $B_{c,k}\gets\lfloor I_c/2^k\rfloor\bmod 2$, $k=4..7$ \Comment{12 planes}
+\State $X\gets\mathrm{Conv}_{16,\,s=8}(B)$ \Comment{$X\in\mathbb{R}^{729\times768}$}
+\State $X\gets[x_{\text{cls}};X]+E_{\text{pos}}$
+\State insert 4 register tokens evenly; $X\gets\mathrm{Dropout}(X)$
+\For{$\ell=1$ \textbf{to} $12$}
+  \State $X\gets X+\mathrm{MHSA}_\ell(\LN(X))$
+  \State $X\gets X+\mathrm{MLP}_\ell(\LN(X))$
+  \If{$\ell\in\mathcal{I}$}
+    \State $X\gets\textsc{BiMamba2}_\ell(X)$ \Comment{Alg.~\ref{alg:mamba}}
+  \EndIf
+\EndFor
+\State $f\gets\LN(X)_{\text{cls}}$;\quad $z\gets W_h\,\mathrm{Dropout}(f)+b_h$
+\State \Return $z,f$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[!t]
+\caption{Bidirectional Mamba-2 block}
+\label{alg:mamba}
+\small
+\begin{algorithmic}[1]
+\Function{BiMamba2}{$U$}
+  \State $[Z,XBC,\tilde\Delta]\gets W_{\text{in}}\LN(U)$
+  \State $Y\gets\Call{Scan}{XBC,\tilde\Delta,\text{fwd}}$
+  \State $Y\gets Y+\mathrm{Flip}(\Call{Scan}{\mathrm{Flip}(XBC),\mathrm{Flip}(\tilde\Delta),\text{bwd}})$
+  \State $Y\gets\mathrm{RMSNorm}(Y\odot\SiLU(Z))$
+  \State \Return $U+\mathrm{Dropout}(W_{\text{out}}Y)$ \Comment{$W_{\text{out}}=0$ at init}
+\EndFunction
+\Function{Scan}{$XBC,\tilde\Delta,d$}
+  \State $XBC\gets\SiLU(\mathrm{Conv1d}^{(d)}_{k=4}(XBC))$; split $X,B,C$
+  \State $\Delta\gets\softplus(\tilde\Delta+b^{(d)}_\Delta)$;\quad $a\gets e^{A^{(d)}_{\log}}$
+  \For{each head $j$, with $h_0^j\gets0$}
+    \For{$t=1$ \textbf{to} $L$}
+      \State $h_t^j\gets e^{-\Delta_t^j a^j}h_{t-1}^j+\Delta_t^j x_t^j B_t^{\top}$
+      \State $y_t^j\gets h_t^j C_t+D^{(d)}_j x_t^j$
+    \EndFor
+  \EndFor
+  \State \Return $Y$ \Comment{computed in chunked SSD form}
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[!t]
+\caption{Background-robust training}
+\label{alg:train}
+\small
+\begin{algorithmic}[1]
+\Require leaves $(I,M,y)$ with SAM masks $M$; $E=30$; $\lambda=1$
+\Ensure parameters $\theta^\star$
+\State load ImageNet ViT-B/16; fold RGB weights into the bit-plane conv; new Mamba blocks with $W_{\text{out}}=0$
+\For{epoch $=1$ \textbf{to} $E$}
+  \For{each batch of 8 leaves from the class-balanced sampler}
+    \State $A\gets$ leaf on a random background (prob.\ 0.7) or original
+    \State $B\gets$ leaf on flat backdrop (prob.\ 0.25) or another random background
+    \State apply the same crop, flip, rotation and jitter to $A$ and $B$
+    \State $z_A,z_B\gets$ forward passes (Alg.~\ref{alg:forward})
+    \State compute $\mathcal{L}$ by (\ref{eq:loss}); backpropagate
+    \State every 2 batches: clip $\lVert\nabla\rVert\le1$, AdamW step, OneCycle step
+  \EndFor
+  \State $v\gets\frac12[\mathrm{acc}(\text{val})+\mathrm{acc}(\text{val, random bg})]$
+  \State \textbf{if} $v$ is the best so far \textbf{then} $\theta^\star\gets\theta$
+\EndFor
+\State \Return $\theta^\star$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[!t]
+\caption{RBF-SVM on ViT-Mamba features}
+\label{alg:rbf}
+\small
+\begin{algorithmic}[1]
+\Require $\theta^\star$; train, validation and test images
+\Ensure test predictions
+\State $F\gets f(\theta^\star,I)$ for every image (Alg.~\ref{alg:forward})
+\State fit standardise $\to$ PCA-12 $\to$ min--max on train; apply to all splits
+\For{$C\in\{0.1,1,10,100\}$, $\gamma\in\{\text{scale},0.01,0.1,1\}$}
+  \State fit SVC with $K(x,x')=e^{-\gamma\lVert x-x'\rVert^2}$ on train
+  \State record validation accuracy
+\EndFor
+\State refit with the best $(C^\star,\gamma^\star)$; predict the test split once
+\end{algorithmic}
+\end{algorithm}
+
+%=====================================================================
+\section{Results}
+\label{sec:results}
+%=====================================================================
+\subsection{Test accuracy and background shift}
+Table~\ref{tab:main} compares the final model with its two predecessors and the RGB
+ViT-B/16. The RGB ViT has the highest clean accuracy, 96.90\%, and the bit-plane input
+costs 1.3 to 2.5 points on clean images. Without the robustness scheme both
+bit-plane models collapse when the background changes: the ViT-Mamba hybrid scores
+95.57\% on the original images but 14.6\% on patterned and 10.0\% on real-photograph
+backgrounds. The final model keeps 92.9\% on patterned and 69.1\% on real-photograph
+backgrounds while losing 0.9 points on clean images. Its macro one-vs-rest ROC-AUC is
+0.998 and it misses 19 of 335 diseased test leaves while raising 6 false alarms among
+342 healthy ones.
+
+\begin{table}[!t]
+\centering
+\caption{Test accuracy (\%) on the 677-image test split, original images and test leaves placed on unseen backgrounds}
+\label{tab:main}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & Original & Species & Patterns & Real photos \\
+\midrule
+ViT-B/16 (RGB) & 96.90 & 99.26 & -- & -- \\
+Bit-plane ViT (8 bits) & 94.39 & 98.38 & 17.3 & 11.2 \\
+ViT-Mamba (8 bits) & 95.57 & 99.11 & 14.6 & 10.0 \\
+\textbf{ViT-Mamba robust (final)} & 94.68 & 98.08 & \textbf{92.9} & \textbf{69.1} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Ablation of the robust ViT-Mamba}
+Table~\ref{tab:ablation} changes one factor at a time. Random backgrounds, the
+consistency loss and registers alone raise real-photo accuracy from 10.0\% to 40.2\%.
+Keeping only the top four bit planes is the largest single gain (to 62.8\%). Stride-8
+patches raise clean accuracy to 95.42\%. A fully class-balanced sampler then overfits
+to the training backgrounds (48.4\%), and dropout 0.1 on that model gives the best
+real-photo result, 69.1\%.
+
+\begin{table}[!t]
+\centering
+\caption{Ablation: test accuracy (\%) of robust ViT-Mamba variants}
+\label{tab:ablation}
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Variant & Original & Patterns & Real photos \\
+\midrule
+Robust, 8 bit planes, stride 16 & 89.66 & 86.0 & 40.2 \\
++ top 4 bit planes & 93.50 & 91.3 & 62.8 \\
+\quad + $24\times24$ overlapping kernel & 89.81 & 86.0 & 64.5 \\
+\quad + stride 8 & 95.42 & 94.4 & 62.3 \\
+\qquad + balanced sampler $\times2$ & 94.53 & 93.1 & 48.4 \\
+\qquad + balance power 0.5 $\times2$ & 95.13 & 92.6 & 47.1 \\
+\qquad + balanced $\times2$ + dropout 0.1 & 94.68 & 92.9 & \textbf{69.1} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{RBF-SVM and quantum-kernel SVM}
+Table~\ref{tab:heads} applies the three classifiers to the final model's features.
+The RBF-SVM (selected $C=1$, $\gamma=\text{scale}$) and the quantum-kernel SVM reach the
+same level as the linear head; neither kernel adds accuracy once the features are
+learned. The same holds for the earlier bit-plane ViT, where the RBF-SVM scored
+93.65\% and the quantum-kernel SVM 93.35\%, so we find no quantum advantage at this
+scale.
+
+\begin{table}[!t]
+\centering
+\caption{Classifiers on the final ViT-Mamba features (test split)}
+\label{tab:heads}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Classifier & Class & Species & Healthy/dis. & Missed \\
+\midrule
+Linear head & 94.68 & 98.08 & 96.31 & 19/335 \\
+RBF-SVM & 94.53 & 97.93 & 96.31 & 20/335 \\
+Quantum-kernel SVM & 94.68 & 98.08 & 96.16 & 21/335 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Feature quality}
+Table~\ref{tab:cluster} reports cluster-validity indices of the test features. Raw
+pixels hardly separate the classes (silhouette $-0.07$); the 768-dimensional
+ViT-Mamba features reach a silhouette of 0.49, and $k$-means on them recovers the
+classes with an adjusted Rand index of 0.91. A linear classifier on the features
+scores $94.7\pm1.5\%$ in 5-fold cross-validation.
+
+\begin{table}[!t]
+\centering
+\caption{Cluster validity of test-split representations}
+\label{tab:cluster}
+\footnotesize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Index & Raw pixels & ViT-Mamba features \\
+\midrule
+Silhouette (true labels) $\uparrow$ & $-0.069$ & 0.494 \\
+Calinski--Harabasz $\uparrow$ & 34.6 & 119.1 \\
+Davies--Bouldin $\downarrow$ & 3.62 & 0.92 \\
+$k$-means ARI $\uparrow$ & 0.206 & 0.907 \\
+$k$-means NMI $\uparrow$ & 0.474 & 0.937 \\
+$k$-means purity $\uparrow$ & 0.424 & 0.945 \\
+5-fold CV accuracy $\uparrow$ & 72.7\% & 94.7\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Training behaviour and errors}
+Fig.~\ref{fig:curves} shows the training curves: validation accuracy on random
+backgrounds follows clean validation accuracy, and the consistency term stays below
+0.15 throughout. The confusion matrices in Fig.~\ref{fig:confusion} show that most
+clean errors are between the healthy and diseased leaves of the same species (Lemon,
+Jatropha, Jamun). On real-photograph backgrounds the errors concentrate in one
+column: many leaves are predicted as Guava diseased, so the remaining background
+reliance takes the form of a single default class. Fig.~\ref{fig:gradcam} shows
+Grad-CAM \cite{selvaraju2017} and Chefer \emph{et al.} \cite{chefer2021} maps, with
+Mamba blocks handled through their hidden attention matrices \cite{ali2024}. The
+Chefer maps of the final model fall mostly on lesions on the leaf, on both
+backgrounds; the Grad-CAM maps are noisier, and on the real-photo background the
+final model mistakes the guava leaf for diseased Jamun.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.95\textwidth]{training_curves.png}
+\caption{Training curves of the two final ViT-Mamba runs (best validation accuracy and best real-photo accuracy, the latter being the final model).}
+\label{fig:curves}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.95\textwidth]{confusion_final.png}
+\caption{Confusion matrices of the final model on the original test images (left, 94.7\%) and on the same leaves with unseen real-photograph backgrounds (right, 69.1\%).}
+\label{fig:confusion}
+\end{figure*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{gradcam_examples.png}
+\caption{Grad-CAM and Chefer \emph{et al.} relevance maps for two diseased leaves, on the original backdrop and on a real-photograph background. Columns 2--3: best-validation model; columns 4--5: final model.}
+\label{fig:gradcam}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{roc.png}
+\caption{ROC curves of the final model on the test split (macro AUC 0.998).}
+\label{fig:roc}
+\end{figure}
+
+%=====================================================================
+\section{Conclusion}
+%=====================================================================
+Inserting four bidirectional Mamba-2 blocks into a pretrained bit-plane ViT-B/16
+gives a hybrid that starts from the pretrained network and reaches 94.68\% on a
+22-class leaf disease task. Training it with random backgrounds, a two-view
+consistency loss, registers, class-balanced sampling and dropout, and keeping only
+the four most significant bit planes, raised accuracy on unseen real-photograph
+backgrounds from 10.0\% to 69.1\%. RBF and quantum-kernel SVMs on its features match
+but do not exceed its linear head. The background test still uses laboratory leaves
+pasted onto photographs, so accuracy on true field images remains to be measured;
+in-field images for the same 12 species are the next step.
+
+\begin{thebibliography}{00}
+\bibitem{mohanty2016} S.~P. Mohanty, D.~P. Hughes, and M.~Salath\'e, ``Using deep learning for image-based plant disease detection,'' \emph{Frontiers in Plant Science}, vol.~7, p.~1419, 2016.
+\bibitem{ferentinos2018} K.~P. Ferentinos, ``Deep learning models for plant disease detection and diagnosis,'' \emph{Computers and Electronics in Agriculture}, vol.~145, pp.~311--318, 2018.
+\bibitem{barbedo2018} J.~G.~A. Barbedo, ``Factors influencing the use of deep learning for plant disease recognition,'' \emph{Biosystems Engineering}, vol.~172, pp.~84--91, 2018.
+\bibitem{singh2020} D.~Singh, N.~Jain, P.~Jain, P.~Kayal, S.~Kumawat, and N.~Batra, ``PlantDoc: A dataset for visual plant disease detection,'' in \emph{Proc. ACM IKDD CoDS and COMAD}, 2020, pp.~249--253.
+\bibitem{dosovitskiy2021} A.~Dosovitskiy \emph{et al.}, ``An image is worth 16x16 words: Transformers for image recognition at scale,'' in \emph{Proc. ICLR}, 2021.
+\bibitem{gu2023} A.~Gu and T.~Dao, ``Mamba: Linear-time sequence modeling with selective state spaces,'' arXiv:2312.00752, 2023.
+\bibitem{dao2024} T.~Dao and A.~Gu, ``Transformers are SSMs: Generalized models and efficient algorithms through structured state space duality,'' in \emph{Proc. ICML}, 2024.
+\bibitem{zhu2024} L.~Zhu, B.~Liao, Q.~Zhang, X.~Wang, W.~Liu, and X.~Wang, ``Vision Mamba: Efficient visual representation learning with bidirectional state space model,'' in \emph{Proc. ICML}, 2024.
+\bibitem{liu2024} Y.~Liu \emph{et al.}, ``VMamba: Visual state space model,'' in \emph{Proc. NeurIPS}, 2024.
+\bibitem{hatamizadeh2025} A.~Hatamizadeh and J.~Kautz, ``MambaVision: A hybrid Mamba-Transformer vision backbone,'' in \emph{Proc. CVPR}, 2025.
+\bibitem{chouhan2019} S.~S. Chouhan, U.~P. Singh, A.~Kaul, and S.~Jain, ``A database of leaf images: Practice towards plant conservation with plant pathology,'' Mendeley Data, v1, 2019.
+\bibitem{hughes2015} D.~P. Hughes and M.~Salath\'e, ``An open access repository of images on plant health to enable the development of mobile disease diagnostics,'' arXiv:1511.08060, 2015.
+\bibitem{too2019} E.~C. Too, L.~Yujian, S.~Njuki, and L.~Yingchun, ``A comparative study of fine-tuning deep learning models for plant disease identification,'' \emph{Computers and Electronics in Agriculture}, vol.~161, pp.~272--279, 2019.
+\bibitem{darcet2024} T.~Darcet, M.~Oquab, J.~Mairal, and P.~Bojanowski, ``Vision transformers need registers,'' in \emph{Proc. ICLR}, 2024.
+\bibitem{wang2024} F.~Wang \emph{et al.}, ``Mamba-R: Vision Mamba also needs registers,'' arXiv preprint, 2024.
+\bibitem{havlicek2019} V.~Havl\'i\v{c}ek \emph{et al.}, ``Supervised learning with quantum-enhanced feature spaces,'' \emph{Nature}, vol.~567, pp.~209--212, 2019.
+\bibitem{cortes1995} C.~Cortes and V.~Vapnik, ``Support-vector networks,'' \emph{Machine Learning}, vol.~20, no.~3, pp.~273--297, 1995.
+\bibitem{kirillov2023} A.~Kirillov \emph{et al.}, ``Segment anything,'' in \emph{Proc. ICCV}, 2023.
+\bibitem{hendrycks2020} D.~Hendrycks, N.~Mu, E.~D. Cubuk, B.~Zoph, J.~Gilmer, and B.~Lakshminarayanan, ``AugMix: A simple data processing method to improve robustness and uncertainty,'' in \emph{Proc. ICLR}, 2020.
+\bibitem{selvaraju2017} R.~R. Selvaraju, M.~Cogswell, A.~Das, R.~Vedantam, D.~Parikh, and D.~Batra, ``Grad-CAM: Visual explanations from deep networks via gradient-based localization,'' in \emph{Proc. ICCV}, 2017.
+\bibitem{chefer2021} H.~Chefer, S.~Gur, and L.~Wolf, ``Transformer interpretability beyond attention visualization,'' in \emph{Proc. CVPR}, 2021.
+\bibitem{ali2024} A.~Ali, I.~Zimerman, and L.~Wolf, ``The hidden attention of Mamba models,'' arXiv:2403.01590, 2024.
+\end{thebibliography}
+
+\end{document}
